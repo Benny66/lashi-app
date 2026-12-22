@@ -64,6 +64,7 @@ import com.poopjournal.domain.RecorderEvent
 import com.poopjournal.domain.RecorderMode
 import com.poopjournal.domain.ResumeAction
 import com.poopjournal.domain.Settings
+import com.poopjournal.domain.ShareCardDefaults
 import com.poopjournal.domain.ShareCardSpec
 import com.poopjournal.domain.Stats
 import com.poopjournal.ui.design.AppCard
@@ -78,6 +79,7 @@ import com.poopjournal.ui.design.PrimaryButton
 import com.poopjournal.ui.design.QuietButton
 import com.poopjournal.ui.design.UndoBar
 import kotlinx.coroutines.delay
+import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -265,15 +267,19 @@ class JournalGraph(private val context: Context) {
     fun exportIntent(mime: String, format: String, now: Long): Intent? =
         exporter?.createDocumentIntent(mime, SafExporter.fileName(format, now))
 
-    fun shareCard(record: PoopRecord, spec: ShareCardSpec, now: Long = System.currentTimeMillis()): Intent? {
-        val file = renderer.render(record, spec, now)
+    /** 生成分享竖图 PNG（落 `cacheDir/share-card/<ts>.png`）；成功记 `share_card_exported`，不再直接起分享面板。 */
+    fun renderShareCard(record: PoopRecord, spec: ShareCardSpec, now: Long = System.currentTimeMillis()): File? {
+        val file = runCatching { renderer.render(record, spec, now) }.getOrNull() ?: return null
         record(
             AnalyticsEvent.SHARE_CARD_EXPORTED,
             mapOf("visible_fields_count" to spec.visibleFieldsCount.toString()),
             now,
         )
-        return renderer.shareIntent(file)
+        return file
     }
+
+    /** 对已生成的分享竖图发起系统分享（FileProvider + ACTION_SEND）。 */
+    fun shareFile(file: File): Intent = renderer.shareIntent(file)
 
     fun record(event: AnalyticsEvent, props: Map<String, String>, now: Long) {
         val current = settings
@@ -370,7 +376,7 @@ fun JournalApp(
     var nav by remember { mutableStateOf(UiState()) }
     var initialized by remember { mutableStateOf(false) }
     var undo by remember { mutableStateOf<UndoPrompt?>(null) }
-    var shareTarget by remember { mutableStateOf<PoopRecord?>(null) }
+    var sharePreview by remember { mutableStateOf<SharePreviewState?>(null) }
     var showRevoke by remember { mutableStateOf(false) }
     var showClear by remember { mutableStateOf(false) }
     var filterDate by remember { mutableStateOf<LocalDate?>(null) }
@@ -414,11 +420,16 @@ fun JournalApp(
         if (highlightId != null) highlightId = null
     }
 
-    BackHandler(enabled = UiRules.onBack(nav) != BackAction.Exit) {
-        when (UiRules.onBack(nav)) {
-            BackAction.Pop -> nav = UiRules.pop(nav)
-            BackAction.SwitchToTimeline -> nav = UiRules.selectTab(nav, AppTab.TIMELINE)
-            BackAction.Exit -> Unit
+    BackHandler(enabled = sharePreview != null || UiRules.onBack(nav) != BackAction.Exit) {
+        if (sharePreview != null) {
+            // 分享预览浮层打开时，返回键等价于关闭预览（回时间线）
+            sharePreview = null
+        } else {
+            when (UiRules.onBack(nav)) {
+                BackAction.Pop -> nav = UiRules.pop(nav)
+                BackAction.SwitchToTimeline -> nav = UiRules.selectTab(nav, AppTab.TIMELINE)
+                BackAction.Exit -> Unit
+            }
         }
     }
 
@@ -499,7 +510,15 @@ fun JournalApp(
                                             graph.softDelete(id, stamp)
                                             undo = UndoPrompt(id, stamp + TimelineStateBuilder.UNDO_MS)
                                         },
-                                        onShare = { record -> shareTarget = record },
+                                        onShare = { record ->
+                                            // 直接生成默认 spec 的竖图并进入预览页（不再弹字段勾选弹窗）
+                                            val stamp = System.currentTimeMillis()
+                                            now = stamp
+                                            val spec = ShareCardDefaults.default()
+                                            graph.renderShareCard(record, spec, stamp)?.let { file ->
+                                                sharePreview = SharePreviewState(record, spec, file)
+                                            }
+                                        },
                                         onDismissSample = { /* 示例不落库，删除仅为界面态 */ },
                                         onClearFilter = { filterDate = null },
                                         onCalendar = { nav = UiRules.push(nav, Screen.Calendar) },
@@ -593,7 +612,6 @@ fun JournalApp(
                                             highlightAt = System.currentTimeMillis()
                                             highlightId = savedId
                                         }
-                                        shareTarget = null
                                     },
                                     onEdit = { id ->
                                         nav = UiRules.push(
@@ -633,21 +651,27 @@ fun JournalApp(
                     }
                 }
 
-                shareTarget?.let { record ->
-                    ShareCardDialog(
-                        record = record,
-                        onGenerate = { spec ->
-                            graph.shareCard(record, spec, now)?.let { intent ->
-                                runCatching {
-                                    // context 是 applicationContext：chooser 本身也必须带 NEW_TASK 才能拉起系统面板
-                                    val chooser = Intent.createChooser(intent, Copy.SHARE)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    context.startActivity(chooser)
-                                }
+                sharePreview?.let { pv ->
+                    ShareCardPreviewDialog(
+                        file = pv.file,
+                        spec = pv.spec,
+                        onSpecChange = { newSpec ->
+                            val stamp = System.currentTimeMillis()
+                            now = stamp
+                            graph.renderShareCard(pv.record, newSpec, stamp)?.let { next ->
+                                sharePreview = pv.copy(spec = newSpec, file = next)
                             }
-                            shareTarget = null
                         },
-                        onDismiss = { shareTarget = null },
+                        onShare = {
+                            val intent = graph.shareFile(pv.file)
+                            runCatching {
+                                // context 是 applicationContext：chooser 本身也必须带 NEW_TASK 才能拉起系统面板
+                                val chooser = Intent.createChooser(intent, Copy.SHARE)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(chooser)
+                            }
+                        },
+                        onDismiss = { sharePreview = null },
                     )
                 }
 
@@ -810,3 +834,11 @@ private fun RecorderHost(
         }
     }
 }
+
+
+/** 分享预览状态：记录 + 当前字段选项 + 已生成的 PNG（切换「显示备注/自定义场景名」时重渲染并替换 file）。 */
+private data class SharePreviewState(
+    val record: PoopRecord,
+    val spec: ShareCardSpec,
+    val file: File,
+)

@@ -42,11 +42,14 @@ import com.poopjournal.ui.design.DonutSegment
 import com.poopjournal.ui.design.EmptyState
 import com.poopjournal.ui.design.FilledCountLabel
 import com.poopjournal.ui.design.HeatCell
+import com.poopjournal.ui.art.PupuUi
 import com.poopjournal.ui.design.HeatLegend
 import com.poopjournal.ui.design.HeatLevels
 import com.poopjournal.ui.design.LocalPoopColors
 import com.poopjournal.ui.design.PoopSpace
 import com.poopjournal.ui.design.PoopType
+import com.poopjournal.ui.design.PupuUiIcon
+import com.poopjournal.ui.design.PupuUiPose
 import com.poopjournal.ui.design.SectionHeader
 import com.poopjournal.ui.design.StatBar
 import com.poopjournal.ui.design.StickerChip
@@ -123,8 +126,8 @@ fun StatsScreen(
                 .padding(horizontal = PoopSpace.md),
         ) {
             // ---- 概览 ----
-            SectionHeader(title = Copy.STATS_OVERVIEW)
-            AppCard(modifier = Modifier.fillMaxWidth()) {
+            SectionHeader(title = Copy.STATS_OVERVIEW, mascot = { PupuUi.Icon(PupuUiIcon.OVERVIEW) })
+            AppCard(modifier = Modifier.fillMaxWidth(), mascot = { PupuUi.Peek(44.dp) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -145,7 +148,10 @@ fun StatsScreen(
                             )
                         }
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(PoopSpace.xs2)) {
+                    Column(
+                        modifier = Modifier.padding(end = 40.dp),
+                        verticalArrangement = Arrangement.spacedBy(PoopSpace.xs2),
+                    ) {
                         OverviewStat(Copy.STATS_WEEK_COUNT, overview.weekCount.toString())
                         OverviewStat(Copy.STATS_STREAK, "${overview.streakDays} ${Copy.STATS_STREAK_SUFFIX}")
                     }
@@ -174,7 +180,7 @@ fun StatsScreen(
             }
 
             // ---- 形状分布 ----
-            SectionHeader(title = Copy.STATS_SHAPE)
+            SectionHeader(title = Copy.STATS_SHAPE, mascot = { PupuUi.Icon(PupuUiIcon.SHAPE) })
             Row(horizontalArrangement = Arrangement.spacedBy(PoopSpace.xs2)) {
                 StickerChip(
                     text = Copy.RANGE_7D,
@@ -194,6 +200,8 @@ fun StatsScreen(
                 if (shapes.isEmpty) {
                     EmptyState(
                         title = Copy.STATS_EMPTY,
+                        body = Copy.IP_EMPTY_STATS_BODY,
+                        pose = PupuUiPose.PAT,
                         artSize = 96.dp,
                     )
                 } else {
@@ -232,10 +240,15 @@ fun StatsScreen(
             }
 
             // ---- 场景 × 顺畅度 ----
-            SectionHeader(title = Copy.STATS_SCENE_EASE)
+            SectionHeader(title = Copy.STATS_SCENE_EASE, mascot = { PupuUi.Icon(PupuUiIcon.SCENE) })
             AppCard(modifier = Modifier.fillMaxWidth()) {
                 if (matrix.isEmpty) {
-                    EmptyState(title = Copy.STATS_EMPTY, artSize = 96.dp)
+                    EmptyState(
+                        title = Copy.STATS_EMPTY,
+                        body = Copy.IP_EMPTY_STATS_BODY,
+                        pose = PupuUiPose.SLEEP,
+                        artSize = 96.dp,
+                    )
                 } else {
                     FilledCountLabel(text = matrix.filledLabel)
                     Spacer(Modifier.width(PoopSpace.xs2))
@@ -253,10 +266,15 @@ fun StatsScreen(
             }
 
             // ---- 便后感受 ----
-            SectionHeader(title = Copy.STATS_FEELING)
+            SectionHeader(title = Copy.STATS_FEELING, mascot = { PupuUi.Icon(PupuUiIcon.FEELING) })
             AppCard(modifier = Modifier.fillMaxWidth()) {
                 if (feelings.isEmpty) {
-                    EmptyState(title = Copy.STATS_EMPTY, artSize = 96.dp)
+                    EmptyState(
+                        title = Copy.STATS_EMPTY,
+                        body = Copy.IP_EMPTY_STATS_BODY,
+                        pose = PupuUiPose.WATER,
+                        artSize = 96.dp,
+                    )
                 } else {
                     FilledCountLabel(text = feelings.filledLabel)
                     feelings.shares.filter { it.count > 0 }.forEach { share ->

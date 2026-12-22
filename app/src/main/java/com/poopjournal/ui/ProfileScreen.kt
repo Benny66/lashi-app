@@ -25,9 +25,7 @@ import com.poopjournal.domain.Copy
 import com.poopjournal.domain.MotionOverride
 import com.poopjournal.domain.PoopRecord
 import com.poopjournal.domain.Settings
-import com.poopjournal.domain.ShareCardDefaults
-import com.poopjournal.domain.ShareCardSpec
-import com.poopjournal.domain.ShareField
+import com.poopjournal.ui.art.PupuUi
 import com.poopjournal.ui.design.AppCard
 import com.poopjournal.ui.design.AppDialog
 import com.poopjournal.ui.design.AppIcon
@@ -37,6 +35,7 @@ import com.poopjournal.ui.design.CheckRow
 import com.poopjournal.ui.design.Illustrations
 import com.poopjournal.ui.design.ListRow
 import com.poopjournal.ui.design.LocalPoopColors
+import com.poopjournal.ui.design.PupuUiIcon
 import com.poopjournal.ui.design.PoopSpace
 import com.poopjournal.ui.design.PoopType
 import com.poopjournal.ui.design.SectionHeader
@@ -87,7 +86,7 @@ fun ProfileScreen(
                 .padding(horizontal = PoopSpace.md),
         ) {
             Spacer(Modifier.height(PoopSpace.xs2))
-            AppCard(modifier = Modifier.fillMaxWidth()) {
+            AppCard(modifier = Modifier.fillMaxWidth(), mascot = { PupuUi.Hero(56.dp) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIconView(
                         icon = AppIcon.RECORD,
@@ -96,7 +95,7 @@ fun ProfileScreen(
                         contentDescription = null,
                     )
                     Spacer(Modifier.width(PoopSpace.sm))
-                    Column {
+                    Column(modifier = Modifier.padding(end = 44.dp)) {
                         Text(
                             text = Copy.APP_NAME,
                             style = PoopType.titleM.style.copy(color = colors.ink),
@@ -113,7 +112,7 @@ fun ProfileScreen(
                 }
             }
 
-            SectionHeader(title = GROUP_RECORDS)
+            SectionHeader(title = GROUP_RECORDS, mascot = { PupuUi.Icon(PupuUiIcon.RECORDS) })
             AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 ListRow(
                     icon = AppIcon.CHART,
@@ -134,7 +133,7 @@ fun ProfileScreen(
                 )
             }
 
-            SectionHeader(title = Copy.SCREEN_PREFERENCES)
+            SectionHeader(title = Copy.SCREEN_PREFERENCES, mascot = { PupuUi.Icon(PupuUiIcon.PRIVACY) })
             AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 ListRow(
                     icon = AppIcon.DOC,
@@ -169,7 +168,7 @@ fun ProfileScreen(
                 )
             }
 
-            SectionHeader(title = GROUP_PREFERENCES)
+            SectionHeader(title = GROUP_PREFERENCES, mascot = { PupuUi.Icon(PupuUiIcon.PREFS) })
             AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 ListRow(
                     icon = AppIcon.SETTINGS,
@@ -186,7 +185,7 @@ fun ProfileScreen(
                 )
             }
 
-            SectionHeader(title = GROUP_SHORTCUT)
+            SectionHeader(title = GROUP_SHORTCUT, mascot = { PupuUi.Icon(PupuUiIcon.SHORTCUT) })
             AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 ListRow(
                     icon = AppIcon.PLUS,
@@ -196,7 +195,7 @@ fun ProfileScreen(
                 )
             }
 
-            SectionHeader(title = Copy.SCREEN_ABOUT)
+            SectionHeader(title = Copy.SCREEN_ABOUT, mascot = { PupuUi.Icon(PupuUiIcon.ABOUT) })
             AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 ListRow(
                     icon = AppIcon.INFO,
@@ -241,7 +240,7 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = PoopSpace.md),
         ) {
-            SectionHeader(title = Copy.SETTINGS_RECORD_MODE)
+            SectionHeader(title = Copy.SETTINGS_RECORD_MODE, mascot = { PupuUi.Icon(PupuUiIcon.RECORDS) })
             AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 ToggleRow(
                     label = Copy.SETTINGS_RECORD_MODE,
@@ -251,7 +250,7 @@ fun SettingsScreen(
                 )
             }
 
-            SectionHeader(title = GROUP_MOTION)
+            SectionHeader(title = GROUP_MOTION, mascot = { PupuUi.Icon(PupuUiIcon.FEELING) })
             AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 ToggleRow(
                     label = Copy.SETTINGS_REDUCE_MOTION,
@@ -266,7 +265,7 @@ fun SettingsScreen(
                 )
             }
 
-            SectionHeader(title = Copy.SCREEN_PRIVACY)
+            SectionHeader(title = Copy.SCREEN_PRIVACY, mascot = { PupuUi.Icon(PupuUiIcon.PRIVACY) })
             AppCard(modifier = Modifier.fillMaxWidth(), contentPadding = 0.dp) {
                 ToggleRow(
                     label = Copy.SETTINGS_STATS,
@@ -320,7 +319,7 @@ fun AboutScreen(versionName: String, onBack: () -> Unit) {
                 .padding(horizontal = PoopSpace.md),
         ) {
             Spacer(Modifier.height(PoopSpace.xs2))
-            Illustrations.Empty(size = 120.dp)
+            PupuUi.Hero(size = 120.dp)
             Spacer(Modifier.height(PoopSpace.xs2))
             AppCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -349,48 +348,6 @@ fun AboutScreen(versionName: String, onBack: () -> Unit) {
             Spacer(Modifier.height(PoopSpace.md))
         }
     }
-}
-
-/** 分享竖图字段勾选 + 预览（`AppDialog`）。 */
-@Composable
-fun ShareCardDialog(
-    record: PoopRecord,
-    onGenerate: (ShareCardSpec) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = LocalPoopColors.current
-    var spec by remember { mutableStateOf(ShareCardDefaults.default()) }
-
-    AppDialog(
-        title = Copy.SHARE_CARD_TITLE,
-        body = Copy.SHARE_CARD_HINT,
-        onDismiss = onDismiss,
-        confirmLabel = Copy.SHARE_CARD_GENERATE,
-        onConfirm = { onGenerate(spec) },
-        dismissLabel = Copy.CANCEL,
-        onDismissClick = onDismiss,
-        extraContent = {
-            val map = ShareCardDefaults.textsFor(record, spec)
-            map.forEach { (_, value) ->
-                Text(
-                    text = value,
-                    style = PoopType.labelS.style.copy(color = colors.inkMuted),
-                    modifier = Modifier.padding(bottom = 2.dp),
-                )
-            }
-            Spacer(Modifier.height(PoopSpace.xs1))
-            ToggleRow(
-                label = Copy.SHARE_CARD_NOTE,
-                checked = spec.isVisible(ShareField.NOTE),
-                onChange = { checked -> spec = spec.with(ShareField.NOTE, checked) },
-            )
-            ToggleRow(
-                label = Copy.SHARE_CARD_SCENE_CUSTOM,
-                checked = spec.isVisible(ShareField.SCENE_CUSTOM),
-                onChange = { checked -> spec = spec.with(ShareField.SCENE_CUSTOM, checked) },
-            )
-        },
-    )
 }
 
 /** 清空 / 撤回的二次确认（`AppDialog` + `danger` 主按钮；必须勾选确认框才可执行）。 */

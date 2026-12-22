@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
@@ -67,6 +68,7 @@ import com.poopjournal.domain.RecorderState
 import com.poopjournal.domain.Scene
 import com.poopjournal.domain.Stool
 import com.poopjournal.domain.Render
+import com.poopjournal.ui.art.PupuUi
 import com.poopjournal.ui.design.AppDialog
 import com.poopjournal.ui.design.LocalPoopColors
 import com.poopjournal.ui.design.AppIcon
@@ -487,12 +489,19 @@ internal fun SaveButton(
             .padding(horizontal = PoopSpace.lg),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            style = PoopType.bodyL.style.copy(color = contentColor),
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // IP 前导小铅笔：三态（缺项/就绪/保存中）都占位，仅降透明度，避免文字跳动
+            Box(modifier = Modifier.alpha(if (saveEnabled || saving) 1f else 0.5f)) {
+                PupuUi.Pencil(22.dp)
+            }
+            Spacer(Modifier.width(PoopSpace.xs2))
+            Text(
+                text = text,
+                style = PoopType.bodyL.style.copy(color = contentColor),
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
+        }
     }
 }
 
@@ -692,7 +701,7 @@ internal fun OptionalSheet(
 
     Spacer(Modifier.height(PoopSpace.md))
     SecondaryButton(
-        text = Copy.CLOSE,
+        text = Copy.OPTIONAL_CONFIRM,
         onClick = onClose,
         modifier = Modifier.fillMaxWidth(),
     )

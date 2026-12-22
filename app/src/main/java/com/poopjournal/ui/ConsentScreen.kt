@@ -24,11 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.poopjournal.domain.Copy
+import com.poopjournal.ui.art.PupuUi
 import com.poopjournal.ui.design.AppIcon
 import com.poopjournal.ui.design.AppIconView
 import com.poopjournal.ui.design.AppTopBar
 import com.poopjournal.ui.design.CheckRow
-import com.poopjournal.ui.design.Illustrations
 import com.poopjournal.ui.design.LocalPoopColors
 import com.poopjournal.ui.design.PoopSpace
 import com.poopjournal.ui.design.PoopType
@@ -62,8 +62,9 @@ fun ConsentScreen(
             .navigationBarsPadding()
             .padding(horizontal = PoopSpace.md, vertical = PoopSpace.md),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Illustrations.Consent()
+        PupuUi.BrandArt()
         Spacer(Modifier.height(PoopSpace.md))
         Text(
             text = Copy.APP_NAME,
@@ -99,6 +100,7 @@ fun ConsentScreen(
             text = Copy.CONSENT_AGREE,
             onClick = onAgree,
             enabled = canAgree,
+            leading = { PupuUi.Pencil(22.dp) },
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(PoopSpace.xs2))

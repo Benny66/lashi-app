@@ -115,8 +115,17 @@
     <string name="share_card_title">分享竖图</string>
     <string name="share_card_note">显示备注</string>
     <string name="share_card_scene_custom">显示自定义场景名</string>
-    <string name="share_card_generate">生成并分享</string>
+    <string name="share_card_generate">生成预览</string>
     <string name="share_card_hint">默认不显示备注与自定义场景名，时刻显示为上午 / 下午。</string>
+    <string name="share_preview_title">分享预览</string>
+    <string name="share_save_image">保存图片</string>
+    <string name="share_go_share">去分享</string>
+    <string name="share_saved">已保存到相册</string>
+    <string name="share_saved_as">已保存到你选的位置</string>
+    <string name="share_save_failed">保存失败，请重试</string>
+    <string name="ip_empty_timeline_body">噗噗在等你记下今天这一笔～</string>
+    <string name="ip_empty_stats_body">记几笔之后，噗噗就能帮你画出小图表啦</string>
+    <string name="ip_empty_trash_body">回收站空空的，噗噗睡得很香</string>
     <string name="export_title">导出数据</string>
     <string name="export_json">导出 JSON</string>
     <string name="export_csv">导出 CSV</string>
@@ -124,6 +133,7 @@
     <string name="delete_body">彻底删除后无法恢复。</string>
     <string name="restore_title">恢复这条记录？</string>
     <string name="optional_title">其他选填</string>
+    <string name="optional_confirm">确认</string>
     <string name="field_posture">姿势</string>
     <string name="field_stool">脚凳</string>
     <string name="field_scene">场景</string>

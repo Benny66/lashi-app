@@ -35,6 +35,7 @@ import com.poopjournal.domain.Copy
 import com.poopjournal.domain.Overview
 import com.poopjournal.domain.PoopRecord
 import com.poopjournal.domain.Render
+import com.poopjournal.ui.art.PupuUi
 import com.poopjournal.ui.design.AppCard
 import com.poopjournal.ui.design.AppIcon
 import com.poopjournal.ui.design.AppIconView
@@ -49,6 +50,8 @@ import com.poopjournal.ui.design.PoopSpace
 import com.poopjournal.ui.design.PoopStroke
 import com.poopjournal.ui.design.PoopType
 import com.poopjournal.ui.design.PrimaryButton
+import com.poopjournal.ui.design.PupuUiIcon
+import com.poopjournal.ui.design.PupuUiPose
 import com.poopjournal.ui.design.QuietButton
 import com.poopjournal.ui.design.RecorderArt
 import com.poopjournal.ui.design.SectionHeader
@@ -136,6 +139,8 @@ fun TimelineScreen(
             if (empty) {
                 EmptyState(
                     title = Copy.HOME_EMPTY,
+                    body = Copy.IP_EMPTY_TIMELINE_BODY,
+                    pose = PupuUiPose.WRITE,
                     modifier = Modifier.padding(top = PoopSpace.xs2),
                 )
                 if (showSample && sample != null) {
@@ -144,7 +149,7 @@ fun TimelineScreen(
             }
 
             groups.forEach { group ->
-                SectionHeader(title = group.label)
+                SectionHeader(title = group.label, mascot = { PupuUi.Icon(PupuUiIcon.TODAY) })
                 group.records.forEach { record ->
                     RecordCard(
                         record = record,
@@ -162,7 +167,7 @@ fun TimelineScreen(
         PrimaryButton(
             text = Copy.RECORD_ENTRY,
             onClick = onRecord,
-            icon = AppIcon.RECORD,
+            leading = { PupuUi.Pencil(22.dp) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = PoopSpace.md, vertical = PoopSpace.xs2),
@@ -174,7 +179,7 @@ fun TimelineScreen(
 @Composable
 private fun OverviewCard(overview: Overview) {
     val colors = LocalPoopColors.current
-    AppCard(modifier = Modifier.fillMaxWidth()) {
+    AppCard(modifier = Modifier.fillMaxWidth(), mascot = { PupuUi.Peek(44.dp) }) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -195,7 +200,10 @@ private fun OverviewCard(overview: Overview) {
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(PoopSpace.xs2)) {
+            Column(
+                modifier = Modifier.padding(end = 40.dp),
+                verticalArrangement = Arrangement.spacedBy(PoopSpace.xs2),
+            ) {
                 MiniStat(Copy.STATS_WEEK_COUNT, overview.weekCount.toString())
                 MiniStat(Copy.STATS_STREAK, "${overview.streakDays} ${Copy.STATS_STREAK_SUFFIX}")
             }
@@ -462,8 +470,11 @@ private fun ReadOnlyChip(text: String) {
 private fun SampleCard(sample: PoopRecord, onDismiss: () -> Unit) {
     val colors = LocalPoopColors.current
     val model = remember(sample) { RecordCardModel.of(sample) }
-    AppCard(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    AppCard(modifier = Modifier.fillMaxWidth(), mascot = { PupuUi.Icon(PupuUiIcon.EXAMPLE) }) {
+        Row(
+            modifier = Modifier.padding(end = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = Copy.SAMPLE_BADGE,
                 style = PoopType.labelS.mediumStyle.copy(color = colors.amberNotice),

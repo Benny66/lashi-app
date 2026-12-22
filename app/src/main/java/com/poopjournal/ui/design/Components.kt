@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -66,6 +67,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -77,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import com.poopjournal.domain.Copy
 import com.poopjournal.domain.Motion
 import com.poopjournal.domain.MotionTier
+import com.poopjournal.ui.art.PupuUi
 import com.poopjournal.ui.bubbleSemantics
 
 /**
@@ -319,6 +322,7 @@ fun PrimaryButton(
     loading: Boolean = false,
     danger: Boolean = false,
     icon: AppIcon? = null,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalPoopColors.current
     val interaction = remember { MutableInteractionSource() }
@@ -369,7 +373,11 @@ fun PrimaryButton(
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
+            if (leading != null) {
+                // IP 前导图：loading / disabled 时仍占位（仅降透明度），避免按钮宽度与文字跳动
+                Box(modifier = Modifier.alpha(if (active) 1f else 0.5f)) { leading() }
+                Spacer(Modifier.width(PoopSpace.xs2))
+            } else if (icon != null) {
                 AppIconView(icon = icon, size = 20.dp, tint = labelColor, contentDescription = null)
                 Spacer(Modifier.width(PoopSpace.xs2))
             }
@@ -686,6 +694,8 @@ fun AppCard(
     highlighted: Boolean = false,
     onClick: (() -> Unit)? = null,
     contentPadding: Dp = PoopSpace.md,
+    /** 右上角 IP 角标（如概览卡探头、示例卡圆徽）；不参与 Column 测量、不拦截点击、不改变卡片内边距。 */
+    mascot: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalPoopColors.current
@@ -699,20 +709,33 @@ fun AppCard(
             onClick = onClick,
         )
     }
-    Column(
-        modifier = modifier
-            .shadow(elevation = PoopElevation.e1, shape = PoopRadius.lgShape, clip = false)
-            .clip(PoopRadius.lgShape)
-            .background(if (highlighted) colors.primaryContainer else colors.surface)
-            .border(
-                width = if (highlighted) PoopStroke.emphasis else PoopStroke.card,
-                color = if (highlighted) colors.primary else colors.outlineCard,
-                shape = PoopRadius.lgShape,
-            )
-            .then(clickableModifier)
-            .padding(contentPadding),
-        content = content,
-    )
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(elevation = PoopElevation.e1, shape = PoopRadius.lgShape, clip = false)
+                .clip(PoopRadius.lgShape)
+                .background(if (highlighted) colors.primaryContainer else colors.surface)
+                .border(
+                    width = if (highlighted) PoopStroke.emphasis else PoopStroke.card,
+                    color = if (highlighted) colors.primary else colors.outlineCard,
+                    shape = PoopRadius.lgShape,
+                )
+                .then(clickableModifier)
+                .padding(contentPadding),
+            content = content,
+        )
+        if (mascot != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(PoopSpace.xs2)
+                    .clearAndSetSemantics {},
+            ) {
+                mascot()
+            }
+        }
+    }
 }
 
 // ----------------------------------------------------------------- 6. SectionHeader
@@ -723,6 +746,8 @@ fun SectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     trailing: String? = null,
+    /** 标题左侧 20dp IP 圆徽（不改变行高与对齐）。 */
+    mascot: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalPoopColors.current
     Row(
@@ -731,6 +756,10 @@ fun SectionHeader(
             .padding(top = PoopSpace.xl, bottom = PoopSpace.xs2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (mascot != null) {
+            Box(modifier = Modifier.clearAndSetSemantics {}) { mascot() }
+            Spacer(Modifier.width(PoopSpace.xs1))
+        }
         Text(text = title, style = PoopType.titleM.style.copy(color = colors.ink))
         Spacer(Modifier.weight(1f))
         if (trailing != null) {
@@ -1235,6 +1264,8 @@ fun EmptyState(
     onAction: (() -> Unit)? = null,
     artSize: Dp = ComponentMetrics.ART_EMPTY_DP.dp,
     art: (@Composable () -> Unit)? = null,
+    /** 空态插画：默认用 IP 动作贴图（时间线 write / 统计 pat·sleep·water / 回收站 sleep）；传了 [art] 时优先。 */
+    pose: PupuUiPose = PupuUiPose.PAT,
 ) {
     val colors = LocalPoopColors.current
     Column(
@@ -1243,7 +1274,7 @@ fun EmptyState(
             .padding(horizontal = PoopSpace.md, vertical = PoopSpace.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (art != null) art() else Illustrations.Empty(size = artSize)
+        if (art != null) art() else PupuUi.Pose(pose = pose, size = artSize)
         Spacer(Modifier.height(PoopSpace.md))
         Text(
             text = title,
@@ -1285,7 +1316,10 @@ fun ErrorState(
             .padding(horizontal = PoopSpace.md, vertical = PoopSpace.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Illustrations.Error()
+        Box(contentAlignment = Alignment.TopEnd) {
+            Illustrations.Error()
+            PupuUi.Peek(size = 56.dp)
+        }
         Spacer(Modifier.height(PoopSpace.md))
         Text(
             text = title,

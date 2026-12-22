@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -30,7 +31,9 @@ import androidx.compose.ui.unit.dp
 import com.poopjournal.domain.Copy
 import com.poopjournal.domain.PoopRecord
 import com.poopjournal.ui.design.AppIcon
+import com.poopjournal.ui.art.PupuUi
 import com.poopjournal.ui.design.AppTopBar
+import com.poopjournal.ui.design.PupuUiIcon
 import com.poopjournal.ui.design.CalendarGridMetrics
 import com.poopjournal.ui.design.IconButton
 import com.poopjournal.ui.design.LocalPoopColors
@@ -94,12 +97,19 @@ fun CalendarScreen(
                     onClick = { month = month.minusMonths(1) },
                     rotationDeg = 180f,
                 )
-                Text(
-                    text = month.toString(),
-                    style = PoopType.titleM.style.copy(color = colors.ink),
-                    textAlign = TextAlign.Center,
+                Row(
                     modifier = Modifier.weight(1f),
-                )
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PupuUi.Icon(PupuUiIcon.TODAY)
+                    Spacer(Modifier.width(PoopSpace.xs1))
+                    Text(
+                        text = month.toString(),
+                        style = PoopType.titleM.style.copy(color = colors.ink),
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 IconButton(
                     icon = AppIcon.CHEVRON,
                     contentDescription = Copy.NEXT_MONTH,

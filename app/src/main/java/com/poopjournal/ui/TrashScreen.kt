@@ -21,11 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.poopjournal.domain.Copy
 import com.poopjournal.domain.PoopRecord
+import com.poopjournal.ui.art.PupuUi
 import com.poopjournal.ui.design.AppCard
 import com.poopjournal.ui.design.AppDialog
 import com.poopjournal.ui.design.AppTopBar
 import com.poopjournal.ui.design.EmptyState
 import com.poopjournal.ui.design.ListRow
+import com.poopjournal.ui.design.PupuUiPose
 import com.poopjournal.ui.design.LocalPoopColors
 import com.poopjournal.ui.design.PoopSpace
 import com.poopjournal.ui.design.PoopType
@@ -62,6 +64,8 @@ fun TrashScreen(
         if (items.isEmpty()) {
             EmptyState(
                 title = Copy.TRASH_EMPTY,
+                body = Copy.IP_EMPTY_TRASH_BODY,
+                pose = PupuUiPose.SLEEP,
                 artSize = 96.dp,
                 modifier = Modifier
                     .weight(1f)

@@ -30,6 +30,7 @@ import com.poopjournal.domain.ShareCardLayout
 import com.poopjournal.domain.ShareCardLayouts
 import com.poopjournal.domain.ShareCardSpec
 import com.poopjournal.domain.ShareField
+import com.poopjournal.ui.art.loadPupuSprites
 import com.poopjournal.ui.drawSharePoop
 import java.io.File
 import java.io.FileOutputStream
@@ -40,7 +41,8 @@ import java.time.ZoneId
  * `cacheDir/share-card/<ts>.png`，经 `FileProvider` + `ACTION_SEND`（image/png）交付。
  *
  * 画面结构与 App 内视觉一致：暖奶油渐变底 + 白色主卡（日期 / 上午下午胶囊 / 中心主体舞台 / 属性胶囊 / 备注）
- * + 页脚标语与免责声明。中心主体直接复用记录器的 [drawSharePoop]（同一套 7 形状 / tint / 表情画法）。
+ * + 页脚标语与免责声明。中心主体直接复用记录器的 [drawSharePoop]（同一套 80 张噗噗贴图叠层：
+ * 7 形状 × 8 色调主体 + 9 表情脸层 + 顺畅度服饰 + 感受道具 + 异常贴纸）。
  *
  * 不绘制二维码、链接、活动信息，不自动发布到任何平台。
  */
@@ -90,7 +92,7 @@ class ShareCardRenderer(
             drawNote(nc, layout)
             drawFooter(nc, layout)
 
-            // 中心主体：与记录器完全同一套画法（静态呈现）
+            // 中心主体：与记录器完全同一套贴图叠层（静态呈现）
             val subjectSpec = Render.spec(
                 RenderInput(
                     shape = record.shape,
@@ -103,6 +105,7 @@ class ShareCardRenderer(
             )
             drawSharePoop(
                 spec = subjectSpec,
+                sprites = loadPupuSprites(context, subjectSpec),
                 center = Offset(
                     (layout.subjectRect.left + layout.subjectRect.right) / 2f,
                     (layout.subjectRect.top + layout.subjectRect.bottom) / 2f,

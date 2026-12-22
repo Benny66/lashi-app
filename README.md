@@ -59,7 +59,7 @@
 | 数据库 | AndroidX SQLite + SQLCipher for Android 4.6.1 |
 | 构建 | Android Gradle Plugin 8.7.3，Gradle Wrapper |
 | SDK | compileSdk / targetSdk 35，minSdk 26（Android 8.0） |
-| 测试 | JUnit 4（349 条单测）+ Python 静态断言（55 项） |
+| 测试 | JUnit 4（365 条单测，35 个测试类）+ Python 静态断言（79 项） |
 
 ## 架构与目录
 
@@ -72,14 +72,17 @@ lashi-app/
 │   ├── domain/                      # 模型、校验、保存守卫、统计、分享卡版式、合规词、匿名统计
 │   ├── data/                        # SQLCipher 存储、Schema、Codec、SAF 导出、分享图渲染、同意门
 │   └── ui/                          # Compose 界面：记录器、时间线、日历、统计、我的、回收站…
-│       └── design/                  # 色板、字阶、圆角、描边、图标、自绘主体 PoopCanvas
-├── app/src/main/res/                # 字符串、主题、快捷方式、备份规则、自适应图标矢量
-├── app/src/test/java/com/poopjournal/   # 33 个测试文件，349 条单测
+│       ├── art/                     # 噗噗 IP 贴图加载/叠层绘制（PupuSprites）、UI 场景贴图（PupuUi）、分享预览图（SharePreview）——唯一允许调用位图 API 的地方
+│       ├── SharePreviewDialog.kt    # 分享预览页（预览图 + 保存图片 + 去分享）
+│       ├── design/                  # 色板、字阶、圆角、描边、图标、PupuArtMap（贴图键/锚点/PupuUiPose）、PoopCanvas
+├── app/src/main/res/                # 字符串、主题、快捷方式、备份规则、自适应图标矢量、噗噗贴图 drawable-nodpi/pupu_*.webp（101 张 = 80 分层 + 10 UI 场景 + 11 语义图标）
+├── app/src/test/java/com/poopjournal/   # 35 个测试文件，365 条单测
 ├── scripts/
 │   ├── smoke.sh                     # 一条命令：构建 + 单测 + 静态断言
-│   ├── smoke_static.py              # 55 项静态断言（Manifest、图标、资源、合规等）
+│   ├── smoke_static.py              # 79 项静态断言（Manifest、图标、贴图清单、合规等）
 │   └── package.sh                   # 自动升版本 → 单测 → release 签名包 → 验签
-├── docs/                            # PRD、icon 预览、宣传素材、打包记录、截图
+├── docs/                            # PRD、icon 预览、宣传素材、打包记录、截图、IP 设计（docs/ip/）
+├── tools/ip_art/                    # 噗噗 IP 贴图生产管线（build_assets.py 80 分层 / build_ui_assets.py 10 张 UI 场景 / build_icon_assets.py 11 张语义图标 / extract_faces.py / anchors.json / raw / raw_ui / raw_icon / preview）
 ├── openspec/                        # 规格驱动交付流水线产物（proposal / specs / design / tasks）
 ├── gradle/                          # 版本目录（libs.versions.toml）与 Wrapper
 └── dist/                            # 本地打包输出（已忽略，不入库）
@@ -127,6 +130,9 @@ bash scripts/package.sh major    # 2.0.0
 | [宣传视频/](docs/宣传视频/) | 小红书「我的身体大小事」宣传视频、3:4 封面与发布文案 |
 | [打包记录.md](docs/打包记录.md) | 版本台账、签名与打包说明 |
 | [人工确认清单-便便日记.md](docs/人工确认清单-便便日记.md) | 真机走查与人工确认项 |
+| [IP形象设计-噗噗.md](docs/IP形象设计-噗噗.md) / [docs/ip/](docs/ip/) | 噗噗 IP 设定、9 表情、7 形状、服饰/道具/配色设计稿与 App 贴图落地对照（第 10 节：10 张 UI 场景贴图、页面渗透点位、分享预览/保存流程） |
+| [IP形象落地-技术方案探索.md](docs/IP形象落地-技术方案探索.md) | 记录页噗噗贴图化方案对比、已拍板口径与落地结果 |
+| [tools/ip_art/](tools/ip_art/) | 80 张分层贴图 + 10 张 UI 场景贴图 + 11 张语义小图标的生成管线、锚点表 `anchors.json` 与离线合成预览 `preview/` |
 | [openspec/](openspec/) | 规格驱动交付产物（变更提案、能力规格、设计决策、任务清单） |
 
 ## 合规与免责

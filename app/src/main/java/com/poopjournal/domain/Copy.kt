@@ -118,8 +118,17 @@ object Copy {
     const val SHARE_CARD_TITLE: String = "分享竖图"
     const val SHARE_CARD_NOTE: String = "显示备注"
     const val SHARE_CARD_SCENE_CUSTOM: String = "显示自定义场景名"
-    const val SHARE_CARD_GENERATE: String = "生成并分享"
+    const val SHARE_CARD_GENERATE: String = "生成预览"
     const val SHARE_CARD_HINT: String = "默认不显示备注与自定义场景名，时刻显示为上午 / 下午。"
+    const val SHARE_PREVIEW_TITLE: String = "分享预览"
+    const val SHARE_SAVE_IMAGE: String = "保存图片"
+    const val SHARE_GO_SHARE: String = "去分享"
+    const val SHARE_SAVED: String = "已保存到相册"
+    const val SHARE_SAVED_AS: String = "已保存到你选的位置"
+    const val SHARE_SAVE_FAILED: String = "保存失败，请重试"
+    const val IP_EMPTY_TIMELINE_BODY: String = "噗噗在等你记下今天这一笔～"
+    const val IP_EMPTY_STATS_BODY: String = "记几笔之后，噗噗就能帮你画出小图表啦"
+    const val IP_EMPTY_TRASH_BODY: String = "回收站空空的，噗噗睡得很香"
     const val EXPORT_TITLE: String = "导出数据"
     const val EXPORT_JSON: String = "导出 JSON"
     const val EXPORT_CSV: String = "导出 CSV"
@@ -127,6 +136,7 @@ object Copy {
     const val DELETE_BODY: String = "彻底删除后无法恢复。"
     const val RESTORE_TITLE: String = "恢复这条记录？"
     const val OPTIONAL_TITLE: String = "其他选填"
+    const val OPTIONAL_CONFIRM: String = "确认"
     const val FIELD_POSTURE: String = "姿势"
     const val FIELD_STOOL: String = "脚凳"
     const val FIELD_SCENE: String = "场景"
@@ -308,6 +318,15 @@ object Copy {
         "share_card_scene_custom" to SHARE_CARD_SCENE_CUSTOM,
         "share_card_generate" to SHARE_CARD_GENERATE,
         "share_card_hint" to SHARE_CARD_HINT,
+        "share_preview_title" to SHARE_PREVIEW_TITLE,
+        "share_save_image" to SHARE_SAVE_IMAGE,
+        "share_go_share" to SHARE_GO_SHARE,
+        "share_saved" to SHARE_SAVED,
+        "share_saved_as" to SHARE_SAVED_AS,
+        "share_save_failed" to SHARE_SAVE_FAILED,
+        "ip_empty_timeline_body" to IP_EMPTY_TIMELINE_BODY,
+        "ip_empty_stats_body" to IP_EMPTY_STATS_BODY,
+        "ip_empty_trash_body" to IP_EMPTY_TRASH_BODY,
         "export_title" to EXPORT_TITLE,
         "export_json" to EXPORT_JSON,
         "export_csv" to EXPORT_CSV,
@@ -315,6 +334,7 @@ object Copy {
         "delete_body" to DELETE_BODY,
         "restore_title" to RESTORE_TITLE,
         "optional_title" to OPTIONAL_TITLE,
+        "optional_confirm" to OPTIONAL_CONFIRM,
         "field_posture" to FIELD_POSTURE,
         "field_stool" to FIELD_STOOL,
         "field_scene" to FIELD_SCENE,
