@@ -60,6 +60,7 @@ import com.poopjournal.ui.design.PoopMotion
 import com.poopjournal.ui.design.PoopRadius
 import com.poopjournal.ui.design.PoopStroke
 import com.poopjournal.ui.design.PoopType
+import com.poopjournal.ui.design.PoopColors
 import com.poopjournal.ui.design.RecorderArt
 import com.poopjournal.ui.design.ShapeGlyph
 import com.poopjournal.ui.design.ShapePalette
@@ -317,7 +318,7 @@ internal fun DrawScope.drawShape(
 }
 
 /** ④ 左上 35° 高光（白色 @0.30 椭圆弧，宽 = 0.34 × side）。 */
-private fun DrawScope.drawHighlight(center: Offset, side: Float) {
+internal fun DrawScope.drawHighlight(center: Offset, side: Float) {
     val width = side * 0.34f
     val radius = width * 0.78f
     rotate(degrees = -35f, pivot = center) {
@@ -377,7 +378,7 @@ private fun DrawScope.drawGlyph(measurer: TextMeasurer, center: Offset, side: Fl
 
 // ----------------------------------------------------------------- 表情
 
-private fun DrawScope.drawExpression(
+internal fun DrawScope.drawExpression(
     glyph: ExpressionGlyph,
     center: Offset,
     side: Float,
@@ -573,7 +574,7 @@ private fun DrawScope.drawExpression(
 
 // ----------------------------------------------------------------- 异常特征
 
-private fun DrawScope.drawMarkers(markers: Set<Marker>, center: Offset, r: Float, side: Float) {
+internal fun DrawScope.drawMarkers(markers: Set<Marker>, center: Offset, r: Float, side: Float) {
     if (markers.isEmpty()) return
     markers.forEach { marker ->
         when (marker) {
@@ -612,7 +613,7 @@ private fun DrawScope.drawMarkers(markers: Set<Marker>, center: Offset, r: Float
 
 // ----------------------------------------------------------------- 顺畅度道具
 
-private fun DrawScope.drawEffects(
+internal fun DrawScope.drawEffects(
     effects: List<Effect>,
     center: Offset,
     r: Float,
@@ -917,4 +918,58 @@ fun ShapeThumb(
             outlineWidth = PoopStroke.character.toPx() * 0.55f,
         )
     }
+}
+
+
+// ----------------------------------------------------------------- 分享图
+
+/**
+ * 分享竖图用：在一个 `DrawScope` 里把一条记录的中心主体静态呈现出来（与记录器**同一套画法**：
+ * 同样的 7 形状轮廓、tint / 面部墨色、9 表情、异常点缀与顺畅度道具）。
+ *
+ * 与 `PoopCanvas` 的差异：不做动画（`pulse = 0`，道具按静态造型画），不画占位符；`side` 是主体盒边长（px），
+ * `center` 是主体盒中心（px）。供 `ShareCardRenderer` 在离屏 Canvas 上复用，保证分享图与 App 内观感一致。
+ */
+fun DrawScope.drawSharePoop(
+    spec: RenderSpec,
+    center: Offset,
+    side: Float,
+    dark: Boolean = false,
+) {
+    val glyph = RecorderArt.glyphOf(spec)
+    if (glyph == ShapeGlyph.PLACEHOLDER) return
+    val tint = ShapePalette.of(spec.tint, dark)
+    val faceInk = if (spec.tint != null) ShapePalette.inkFor(spec.tint, dark) else ArtColors.subjectInk
+    val r = side * 0.30f
+    val outlineWidth = side * 0.012f
+
+    // ① 地面阴影
+    drawOval(
+        color = ArtColors.subjectInk.copy(alpha = 0.06f),
+        topLeft = Offset(center.x - r * 1.15f, center.y + r * 1.02f),
+        size = Size(r * 2.30f, side * 0.07f),
+    )
+    // ②③ 主体 + 贴纸轮廓
+    val silhouette = drawShape(glyph, center, r, tint, ArtColors.subjectInk, outlineWidth)
+    // ④ 左上 35° 高光（裁在主体轮廓内）
+    val clip = Path()
+    silhouette.forEach { sub -> clip.op(clip, sub, PathOperation.Union) }
+    if (!clip.isEmpty) {
+        clipPath(clip) { drawHighlight(center, side) }
+    }
+    // ⑤ 表情
+    drawExpression(RecorderArt.expressionGlyph(spec.expression), center, side, faceInk, tint)
+    // ⑥ 异常特征点缀
+    drawMarkers(spec.markerDecorations, center, r, side)
+    // ⑦ 顺畅度道具（静态呈现）
+    drawEffects(
+        effects = spec.effects,
+        center = center,
+        r = r,
+        side = side,
+        ink = faceInk,
+        dot = PoopColors.Light.decorDot,
+        pulse = 0f,
+        still = true,
+    )
 }
