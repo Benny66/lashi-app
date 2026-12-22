@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -509,42 +510,97 @@ internal fun DrawScope.drawExpression(
     blush: Boolean = true,
 ) {
     val r = side * 0.30f
-    val eyeY = center.y - r * 0.16f
-    val eyeDx = r * 0.33f
+    val eyeY = center.y - r * 0.14f
+    val eyeDx = r * 0.34f
     val mouthY = center.y + r * 0.30f
-    val stroke = side * 0.016f
+    val stroke = side * 0.018f
+    val eyeStroke = Stroke(width = stroke * 0.85f)
     val round = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
     // 双颊腮红（垫在五官之下，增加喜感；水样等扁平形状不画，避免腮红落在主体外）
     if (blush) {
         listOf(-1f, 1f).forEach { sideSign ->
             drawOval(
-                color = ArtColors.blush.copy(alpha = 0.45f),
-                topLeft = Offset(center.x + sideSign * r * 0.66f - r * 0.17f, mouthY - r * 0.16f),
-                size = Size(r * 0.34f, r * 0.20f),
+                color = ArtColors.blush.copy(alpha = 0.55f),
+                topLeft = Offset(center.x + sideSign * r * 0.68f - r * 0.19f, mouthY - r * 0.17f),
+                size = Size(r * 0.38f, r * 0.22f),
             )
         }
     }
 
-    // 水汪汪大眼：眼白 + 墨色描边 + 偏下瞳仁 + 左上眼神光
-    fun eyes(radius: Float = r * 0.105f, dyLeft: Float = 0f, dyRight: Float = 0f) {
+    /** 水汪汪大眼：眼白 + 墨色描边 + 瞳仁 + 双眼神光（左上大、右下小）。 */
+    fun eyes(
+        radius: Float = r * 0.12f,
+        pupilScale: Float = 0.52f,
+        dyLeft: Float = 0f,
+        dyRight: Float = 0f,
+    ) {
         listOf(-eyeDx to dyLeft, eyeDx to dyRight).forEach { (dx, dy) ->
             val c = Offset(center.x + dx, eyeY + dy)
             drawCircle(color = Color.White, radius = radius, center = c)
-            drawCircle(
-                color = ArtColors.subjectInk,
-                radius = radius,
-                center = c,
-                style = Stroke(width = stroke * 0.85f),
-            )
-            val pupil = Offset(c.x + radius * 0.12f, c.y + radius * 0.14f)
-            drawCircle(color = ArtColors.subjectInk, radius = radius * 0.50f, center = pupil)
+            drawCircle(color = ArtColors.subjectInk, radius = radius, center = c, style = eyeStroke)
+            val pupil = Offset(c.x + radius * 0.08f, c.y + radius * 0.10f)
+            drawCircle(color = ArtColors.subjectInk, radius = radius * pupilScale, center = pupil)
             drawCircle(
                 color = Color.White,
-                radius = radius * 0.22f,
-                center = Offset(pupil.x - radius * 0.36f, pupil.y - radius * 0.34f),
+                radius = radius * 0.30f,
+                center = Offset(pupil.x - radius * 0.32f, pupil.y - radius * 0.36f),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.85f),
+                radius = radius * 0.14f,
+                center = Offset(pupil.x + radius * 0.30f, pupil.y + radius * 0.26f),
             )
         }
+    }
+
+    /** 半睁眼（淡定脸）：平眼皮 + 下半圆眼白 + 小瞳仁。 */
+    fun halfLidEyes() {
+        val rad = r * 0.12f
+        val top = eyeY - rad * 0.25f
+        listOf(-eyeDx, eyeDx).forEach { dx ->
+            val c = Offset(center.x + dx, eyeY)
+            val lid = Path().apply {
+                moveTo(c.x - rad, top)
+                lineTo(c.x + rad, top)
+                arcTo(Rect(c.x - rad, top - rad, c.x + rad, top + rad), 0f, 180f, false)
+                close()
+            }
+            drawPath(path = lid, color = Color.White)
+            drawPath(path = lid, color = ArtColors.subjectInk, style = eyeStroke)
+            val pupil = Offset(c.x + rad * 0.04f, top + rad * 0.62f)
+            drawCircle(color = ArtColors.subjectInk, radius = rad * 0.34f, center = pupil)
+            drawCircle(color = Color.White, radius = rad * 0.12f, center = Offset(pupil.x - rad * 0.12f, pupil.y - rad * 0.14f))
+        }
+    }
+
+    /** 张嘴笑：D 形嘴 + 上排小白牙 + 粉舌头。 */
+    fun openMouth(halfW: Float, height: Float) {
+        val top = mouthY - height * 0.34f
+        val bottom = top + height
+        val shape = Path().apply {
+            moveTo(center.x - halfW, top)
+            lineTo(center.x + halfW, top)
+            cubicTo(center.x + halfW, top + height * 0.78f, center.x + halfW * 0.56f, bottom, center.x, bottom)
+            cubicTo(center.x - halfW * 0.56f, bottom, center.x - halfW, top + height * 0.78f, center.x - halfW, top)
+            close()
+        }
+        drawPath(path = shape, color = ArtColors.subjectInk)
+        clipPath(shape) {
+            // 牙
+            drawRect(
+                color = Color.White,
+                topLeft = Offset(center.x - halfW, top),
+                size = Size(halfW * 2f, height * 0.21f),
+            )
+            // 舌头
+            drawOval(
+                color = ArtColors.blush,
+                topLeft = Offset(center.x - halfW * 0.48f, bottom - height * 0.42f),
+                size = Size(halfW * 0.96f, height * 0.46f),
+            )
+        }
+        drawPath(path = shape, color = ArtColors.subjectInk, style = Stroke(width = stroke * 0.75f, join = StrokeJoin.Round))
     }
 
     fun smile(sweep: Float, halfWidth: Float, lift: Float) {
@@ -559,160 +615,162 @@ internal fun DrawScope.drawExpression(
         )
     }
 
+    fun brows(innerUp: Boolean) {
+        listOf(-1f, 1f).forEach { sideSign ->
+            val innerY = if (innerUp) eyeY - r * 0.42f else eyeY - r * 0.22f
+            val outerY = if (innerUp) eyeY - r * 0.28f else eyeY - r * 0.40f
+            drawLine(
+                color = ink,
+                start = Offset(center.x + sideSign * eyeDx * 0.52f, innerY),
+                end = Offset(center.x + sideSign * eyeDx * 1.16f, outerY),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+
     when (glyph) {
+        // 大笑：弯月笑眼 + 张大的嘴（牙 + 舌）
         ExpressionGlyph.LAUGH_OPEN -> {
-            // 上弯月牙眼（两段弧）
             listOf(-eyeDx, eyeDx).forEach { dx ->
                 drawArc(
                     color = ink,
                     startAngle = 200f,
                     sweepAngle = 140f,
                     useCenter = false,
-                    topLeft = Offset(center.x + dx - r * 0.19f, eyeY - r * 0.12f),
-                    size = Size(r * 0.38f, r * 0.28f),
-                    style = round,
+                    topLeft = Offset(center.x + dx - r * 0.20f, eyeY - r * 0.10f),
+                    size = Size(r * 0.40f, r * 0.30f),
+                    style = Stroke(width = stroke * 1.05f, cap = StrokeCap.Round),
                 )
             }
-            // 大张口弧（下开口，fill ink @0.85）+ 小舌头
-            val mouthTopLeft = Offset(center.x - r * 0.36f, mouthY - r * 0.24f)
-            val mouthSize = Size(r * 0.72f, r * 0.58f)
-            drawArc(
-                color = ink.copy(alpha = 0.88f),
-                startAngle = 0f,
-                sweepAngle = 180f,
-                useCenter = true,
-                topLeft = mouthTopLeft,
-                size = mouthSize,
-            )
-            drawOval(
-                color = ArtColors.blush.copy(alpha = 0.95f),
-                topLeft = Offset(center.x - r * 0.13f, mouthY + r * 0.13f),
-                size = Size(r * 0.26f, r * 0.16f),
-            )
+            openMouth(halfW = r * 0.42f, height = r * 0.60f)
         }
 
+        // 开心：圆眼 + 张嘴笑
         ExpressionGlyph.GRIN_ARC -> {
             eyes()
-            smile(sweep = 120f, halfWidth = r * 0.30f, lift = r * 0.20f)
+            openMouth(halfW = r * 0.32f, height = r * 0.42f)
         }
 
+        // 微笑：圆眼 + 上弯嘴角
         ExpressionGlyph.SMILE_ARC -> {
             eyes()
-            smile(sweep = 90f, halfWidth = r * 0.28f, lift = r * 0.14f)
+            smile(sweep = 96f, halfWidth = r * 0.30f, lift = r * 0.16f)
         }
 
+        // 淡定：半睁眼 + 抿嘴一条线
         ExpressionGlyph.SOFT_LINE -> {
-            eyes()
+            halfLidEyes()
             drawLine(
                 color = ink,
-                start = Offset(center.x - r * 0.18f, mouthY),
-                end = Offset(center.x + r * 0.18f, mouthY),
+                start = Offset(center.x - r * 0.20f, mouthY),
+                end = Offset(center.x + r * 0.20f, mouthY),
                 strokeWidth = stroke,
                 cap = StrokeCap.Round,
             )
         }
 
+        // 平静：圆眼 + 小圆嘴
         ExpressionGlyph.CALM_DOT -> {
             eyes()
-            drawCircle(color = ink, radius = r * 0.045f, center = Offset(center.x, mouthY))
+            drawCircle(color = ink, radius = r * 0.052f, center = Offset(center.x, mouthY))
         }
 
+        // 紧张：八字眉 + 圆眼 + 直嘴 + 一滴汗
         ExpressionGlyph.TENSE_BROWS -> {
-            eyes()
-            // 上方 2 条短斜眉（内低外高）
-            listOf(-1f, 1f).forEach { sideSign ->
-                drawLine(
-                    color = ink,
-                    start = Offset(center.x + sideSign * eyeDx * 0.55f, eyeY - r * 0.25f),
-                    end = Offset(center.x + sideSign * eyeDx * 1.22f, eyeY - r * 0.38f),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-            }
+            eyes(pupilScale = 0.46f)
+            brows(innerUp = true)
             drawLine(
                 color = ink,
-                start = Offset(center.x - r * 0.18f, mouthY),
-                end = Offset(center.x + r * 0.18f, mouthY),
+                start = Offset(center.x - r * 0.17f, mouthY + r * 0.02f),
+                end = Offset(center.x + r * 0.17f, mouthY + r * 0.02f),
                 strokeWidth = stroke,
                 cap = StrokeCap.Round,
             )
-            // 右侧一滴汗
-            drawCircle(
-                color = ArtColors.sweat.copy(alpha = 0.85f),
-                radius = r * 0.08f,
-                center = Offset(center.x + r * 0.78f, eyeY - r * 0.12f),
-            )
+            val dropTop = eyeY - r * 0.36f
+            val dropC = Offset(center.x + r * 0.86f, eyeY - r * 0.02f)
+            val dropR = r * 0.10f
+            val drop = Path().apply {
+                moveTo(dropC.x, dropTop)
+                cubicTo(dropC.x + dropR * 0.85f, dropC.y - dropR * 0.5f, dropC.x + dropR, dropC.y + dropR * 0.45f, dropC.x, dropC.y + dropR)
+                cubicTo(dropC.x - dropR, dropC.y + dropR * 0.45f, dropC.x - dropR * 0.85f, dropC.y - dropR * 0.5f, dropC.x, dropTop)
+                close()
+            }
+            drawPath(path = drop, color = ArtColors.sweat)
+            drawPath(path = drop, color = ArtColors.subjectInk.copy(alpha = 0.8f), style = Stroke(width = stroke * 0.5f, join = StrokeJoin.Round))
+            drawCircle(color = Color.White.copy(alpha = 0.75f), radius = dropR * 0.26f, center = Offset(dropC.x - dropR * 0.28f, dropC.y))
         }
 
+        // 不对劲：惊圆眼（小瞳仁）+ 波浪嘴
         ExpressionGlyph.UNEASY_WAVE -> {
-            eyes(dyLeft = 0f, dyRight = r * 0.03f)
+            eyes(radius = r * 0.13f, pupilScale = 0.40f, dyLeft = 0f, dyRight = r * 0.02f)
             val wave = Path().apply {
-                moveTo(center.x - r * 0.20f, mouthY)
-                cubicTo(
-                    center.x - r * 0.10f, mouthY - r * 0.10f,
-                    center.x - r * 0.02f, mouthY + r * 0.10f,
-                    center.x + r * 0.08f, mouthY,
-                )
-                cubicTo(
-                    center.x + r * 0.14f, mouthY - r * 0.08f,
-                    center.x + r * 0.18f, mouthY + r * 0.04f,
-                    center.x + r * 0.22f, mouthY,
-                )
+                moveTo(center.x - r * 0.24f, mouthY + r * 0.02f)
+                lineTo(center.x - r * 0.12f, mouthY - r * 0.09f)
+                lineTo(center.x, mouthY + r * 0.06f)
+                lineTo(center.x + r * 0.12f, mouthY - r * 0.09f)
+                lineTo(center.x + r * 0.24f, mouthY + r * 0.02f)
             }
             drawPath(path = wave, color = ink, style = round)
         }
 
+        // 皱眉：倒八眉 + 圆眼 + 下弯嘴
         ExpressionGlyph.FROWN_ARC -> {
-            eyes()
-            // 2 条皱眉（内高外低）
-            listOf(-1f, 1f).forEach { sideSign ->
-                drawLine(
-                    color = ink,
-                    start = Offset(center.x + sideSign * eyeDx * 0.55f, eyeY - r * 0.39f),
-                    end = Offset(center.x + sideSign * eyeDx * 1.22f, eyeY - r * 0.26f),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-            }
-            // 下弯弧（200° → 140° sweep）
+            eyes(pupilScale = 0.48f)
+            brows(innerUp = false)
             drawArc(
                 color = ink,
                 startAngle = 200f,
                 sweepAngle = 140f,
                 useCenter = false,
-                topLeft = Offset(center.x - r * 0.30f, mouthY),
-                size = Size(r * 0.60f, r * 0.40f),
+                topLeft = Offset(center.x - r * 0.32f, mouthY - r * 0.04f),
+                size = Size(r * 0.64f, r * 0.40f),
                 style = round,
             )
         }
 
+        // 用力：挤成 ＞＜ 的闭眼 + 嘟嘴 + 鼓腮 + 两侧用力线
         ExpressionGlyph.EYES_SHUT -> {
-            // 闭眼：两条横线
-            listOf(-eyeDx, eyeDx).forEach { dx ->
-                drawLine(
-                    color = ink,
-                    start = Offset(center.x + dx - r * 0.19f, eyeY),
-                    end = Offset(center.x + dx + r * 0.19f, eyeY),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-            }
-            drawLine(
-                color = ink,
-                start = Offset(center.x - r * 0.18f, mouthY),
-                end = Offset(center.x + r * 0.18f, mouthY),
-                strokeWidth = stroke,
-                cap = StrokeCap.Round,
-            )
-            // 双侧 2 条「用力」短竖线
+            val eyeStrokeW = Stroke(width = stroke * 1.05f, cap = StrokeCap.Round, join = StrokeJoin.Round)
             listOf(-1f, 1f).forEach { sideSign ->
-                repeat(2) { index ->
-                    val x = center.x + sideSign * r * (0.95f + index * 0.16f)
+                val x = center.x + sideSign * eyeDx
+                val half = r * 0.17f
+                val squeeze = Path().apply {
+                    moveTo(x - sideSign * half, eyeY - r * 0.13f)
+                    lineTo(x + sideSign * half * 0.72f, eyeY)
+                    lineTo(x - sideSign * half, eyeY + r * 0.13f)
+                }
+                drawPath(path = squeeze, color = ink, style = eyeStrokeW)
+            }
+            // 嘟起的嘴（小波浪）
+            val pout = Path().apply {
+                moveTo(center.x - r * 0.18f, mouthY + r * 0.02f)
+                cubicTo(center.x - r * 0.12f, mouthY - r * 0.08f, center.x - r * 0.04f, mouthY - r * 0.08f, center.x, mouthY)
+                cubicTo(center.x + r * 0.04f, mouthY - r * 0.08f, center.x + r * 0.12f, mouthY - r * 0.08f, center.x + r * 0.18f, mouthY + r * 0.02f)
+            }
+            drawPath(path = pout, color = ink, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            // 鼓起的腮帮子
+            if (blush) {
+                listOf(-1f, 1f).forEach { sideSign ->
+                    val puff = Offset(center.x + sideSign * r * 0.44f, mouthY + r * 0.02f)
+                    val puffPath = ovalPath(puff, r * 0.125f, r * 0.105f)
+                    fillBall(puffPath, puff, r * 0.125f, tint.mix(SHADE, 0.12f))
+                    drawPath(path = puffPath, color = ink.copy(alpha = 0.7f), style = Stroke(width = stroke * 0.55f))
+                }
+            }
+            // 两侧斜向用力线
+            listOf(-1f, 1f).forEach { sideSign ->
+                repeat(3) { index ->
+                    val angle = (if (sideSign < 0) 180f else 0f) + sideSign * (index - 1) * 26f
+                    val rad = Math.toRadians(angle.toDouble())
+                    val dirX = kotlin.math.cos(rad).toFloat()
+                    val dirY = kotlin.math.sin(rad).toFloat()
+                    val base = Offset(center.x + sideSign * r * 0.98f, eyeY - r * 0.04f)
                     drawLine(
-                        color = ink.copy(alpha = 0.55f),
-                        start = Offset(x, eyeY - r * 0.02f),
-                        end = Offset(x, eyeY + r * 0.20f),
-                        strokeWidth = stroke * 0.8f,
+                        color = ink.copy(alpha = 0.6f),
+                        start = Offset(base.x + dirX * r * 0.06f, base.y + dirY * r * 0.06f),
+                        end = Offset(base.x + dirX * r * 0.24f, base.y + dirY * r * 0.24f),
+                        strokeWidth = stroke * 0.7f,
                         cap = StrokeCap.Round,
                     )
                 }
