@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -138,10 +139,10 @@ fun PoopCanvas(
                 val clip = Path()
                 silhouette.forEach { sub -> clip.op(clip, sub, PathOperation.Union) }
                 if (!clip.isEmpty) {
-                    clipPath(clip) { drawHighlight(bodyCenter, side) }
+                    clipPath(clip) { drawShading(bodyCenter, r, side) }
                 }
                 // ⑤ 表情
-                drawExpression(expressionGlyph, bodyCenter, side, faceInk, tint)
+                drawExpression(expressionGlyph, bodyCenter, side, faceInk, tint, blush = glyph != ShapeGlyph.WATERY)
                 // ⑥ 异常特征点缀
                 drawMarkers(spec.markerDecorations, bodyCenter, r, side)
                 // ⑦ 顺畅度道具
@@ -174,6 +175,47 @@ private fun ovalPath(center: Offset, halfW: Float, halfH: Float): Path = Path().
     close()
 }
 
+// ----------------------------------------------------------------- 3D 体积着色
+
+/** 两色混合（amount = 0 → 本体，1 → other）：明暗全部由 tint 派生，不写死新色值。 */
+private fun Color.mix(other: Color, amount: Float): Color = Color(
+    red = red + (other.red - red) * amount,
+    green = green + (other.green - green) * amount,
+    blue = blue + (other.blue - blue) * amount,
+    alpha = alpha + (other.alpha - alpha) * amount,
+)
+
+/** 阴影色：固定深墨色，保证无论 tint 深浅都有可读的暗部。 */
+private val SHADE: Color get() = ArtColors.subjectInk
+
+/** 实心块的 3D 填充：左上受光 → 本体 → 右下入影（斜向渐变）。 */
+internal fun DrawScope.fillVolume(path: Path, center: Offset, halfW: Float, halfH: Float, tint: Color) {
+    val brush = Brush.linearGradient(
+        colorStops = arrayOf(
+            0f to tint.mix(Color.White, 0.42f),
+            0.48f to tint,
+            1f to tint.mix(SHADE, 0.34f),
+        ),
+        start = Offset(center.x - halfW * 0.95f, center.y - halfH * 0.95f),
+        end = Offset(center.x + halfW * 0.85f, center.y + halfH * 0.85f),
+    )
+    drawPath(path = path, brush = brush)
+}
+
+/** 圆球（硬球粒 / 软团 / 水滴）的 3D 填充：高光偏左上、暗部收在右下，像打了灯的小球。 */
+internal fun DrawScope.fillBall(path: Path, center: Offset, radius: Float, tint: Color) {
+    val brush = Brush.radialGradient(
+        colorStops = arrayOf(
+            0f to tint.mix(Color.White, 0.55f),
+            0.52f to tint,
+            1f to tint.mix(SHADE, 0.38f),
+        ),
+        center = Offset(center.x - radius * 0.34f, center.y - radius * 0.38f),
+        radius = radius * 1.8f,
+    )
+    drawPath(path = path, brush = brush)
+}
+
 internal fun DrawScope.drawShape(
     glyph: ShapeGlyph,
     center: Offset,
@@ -194,7 +236,7 @@ internal fun DrawScope.drawShape(
                     center.y + (Math.sin(angle) * r * 0.55f).toFloat(),
                 )
                 val ball = ovalPath(ballCenter, radius, radius)
-                drawPath(path = ball, color = tint)
+                fillBall(ball, ballCenter, radius, tint)
                 drawPath(
                     path = ball,
                     color = ink.copy(alpha = 0.28f),
@@ -209,19 +251,20 @@ internal fun DrawScope.drawShape(
             // 上沿 4 个半圆凸起（与主体同色、无描边）
             repeat(4) { index ->
                 val cx = center.x - r * 0.66f + index * r * 0.44f
-                val bump = ovalPath(Offset(cx, center.y - bodyHalfH * 0.55f), r * 0.22f, r * 0.22f)
-                drawPath(path = bump, color = tint)
+                val bumpCenter = Offset(cx, center.y - bodyHalfH * 0.55f)
+                val bump = ovalPath(bumpCenter, r * 0.22f, r * 0.22f)
+                fillBall(bump, bumpCenter, r * 0.22f, tint)
                 silhouette += bump
             }
             val body = ovalPath(center, r, bodyHalfH)
-            drawPath(path = body, color = tint)
+            fillVolume(body, center, r, bodyHalfH, tint)
             drawPath(path = body, color = ink, style = outline)
             silhouette += body
         }
 
         ShapeGlyph.CRACKED -> {
             val body = ovalPath(center, r, r * 0.85f)
-            drawPath(path = body, color = tint)
+            fillVolume(body, center, r, r * 0.85f, tint)
             drawPath(path = body, color = ink, style = outline)
             silhouette += body
             repeat(3) { index ->
@@ -249,19 +292,28 @@ internal fun DrawScope.drawShape(
                 Triple(0f, r * 0.78f, r * 0.38f),
                 Triple(-r * 0.40f, r * 0.56f, r * 0.32f),
             )
-            tiers.forEach { (offsetY, halfW, halfH) ->
-                val tier = ovalPath(Offset(center.x, center.y + offsetY), halfW, halfH)
-                drawPath(path = tier, color = tint)
+            tiers.forEachIndexed { index, (offsetY, halfW, halfH) ->
+                // 底层略深、顶层略亮，叠出「一层压一层」的体积感
+                val tierTint = when (index) {
+                    0 -> tint.mix(SHADE, 0.16f)
+                    1 -> tint
+                    else -> tint.mix(Color.White, 0.10f)
+                }
+                val tierCenter = Offset(center.x, center.y + offsetY)
+                val tier = ovalPath(tierCenter, halfW, halfH)
+                fillVolume(tier, tierCenter, halfW, halfH * 1.5f, tierTint)
                 drawPath(path = tier, color = ink, style = outline)
                 silhouette += tier
             }
         }
 
         ShapeGlyph.SOFT_BLOB -> {
-            val left = ovalPath(Offset(center.x - r * 0.52f, center.y), r * 0.62f, r * 0.30f)
-            val right = ovalPath(Offset(center.x + r * 0.52f, center.y + r * 0.06f), r * 0.62f, r * 0.30f)
-            drawPath(path = left, color = tint)
-            drawPath(path = right, color = tint)
+            val leftCenter = Offset(center.x - r * 0.52f, center.y)
+            val rightCenter = Offset(center.x + r * 0.52f, center.y + r * 0.06f)
+            val left = ovalPath(leftCenter, r * 0.62f, r * 0.30f)
+            val right = ovalPath(rightCenter, r * 0.62f, r * 0.30f)
+            fillVolume(left, leftCenter, r * 0.62f, r * 0.30f, tint)
+            fillVolume(right, rightCenter, r * 0.62f, r * 0.30f, tint)
             drawPath(path = left, color = ink, style = outline)
             drawPath(path = right, color = ink, style = outline)
             silhouette += left
@@ -270,7 +322,7 @@ internal fun DrawScope.drawShape(
 
         ShapeGlyph.MUSHY -> {
             val body = ovalPath(center, r * 1.10f, r * 0.42f)
-            drawPath(path = body, color = tint)
+            fillVolume(body, center, r * 1.10f, r * 0.42f, tint)
             drawPath(path = body, color = ink, style = outline)
             silhouette += body
             repeat(6) { index ->
@@ -280,7 +332,7 @@ internal fun DrawScope.drawShape(
                     center.y + (Math.sin(angle) * r * 0.45f).toFloat(),
                 )
                 val crumbPath = ovalPath(crumb, r * 0.07f, r * 0.07f)
-                drawPath(path = crumbPath, color = tint)
+                fillBall(crumbPath, crumb, r * 0.07f, tint)
                 drawPath(
                     path = crumbPath,
                     color = ink.copy(alpha = 0.35f),
@@ -292,7 +344,7 @@ internal fun DrawScope.drawShape(
 
         ShapeGlyph.WATERY -> {
             val puddle = ovalPath(center, r * 1.20f, r * 0.20f)
-            drawPath(path = puddle, color = tint)
+            fillVolume(puddle, center, r * 1.20f, r * 0.20f, tint)
             drawPath(path = puddle, color = ink, style = outline)
             silhouette += puddle
             repeat(3) { index ->
@@ -302,7 +354,7 @@ internal fun DrawScope.drawShape(
                     center.y - r * (0.55f + index * 0.28f),
                 )
                 val dropPath = ovalPath(drop, radius, radius)
-                drawPath(path = dropPath, color = tint)
+                fillBall(dropPath, drop, radius, tint)
                 drawPath(
                     path = dropPath,
                     color = ink.copy(alpha = 0.45f),
@@ -332,6 +384,64 @@ internal fun DrawScope.drawHighlight(center: Offset, side: Float) {
             style = Stroke(width = width * 0.30f, cap = StrokeCap.Round),
         )
     }
+}
+
+/**
+ * ④ 3D 体积光影（全部裁在主体轮廓内）：左上受光柔光 → 右下背光压暗 → 底部接触暗部
+ * → 白色弧形高光 → 眼神光圆点。与形状自身的渐变填充叠加，形成「打了侧光」的立体感。
+ */
+internal fun DrawScope.drawShading(center: Offset, r: Float, side: Float) {
+    val reach = r * 1.6f
+    val boxTopLeft = Offset(center.x - reach, center.y - reach)
+    val boxSize = Size(reach * 2f, reach * 2f)
+    // 受光：左上来光
+    drawRect(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0f to Color.White.copy(alpha = 0.34f),
+                0.60f to Color.White.copy(alpha = 0.10f),
+                1f to Color.Transparent,
+            ),
+            center = Offset(center.x - r * 0.55f, center.y - r * 0.60f),
+            radius = reach,
+        ),
+        topLeft = boxTopLeft,
+        size = boxSize,
+    )
+    // 背光：右下压暗
+    drawRect(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0f to SHADE.copy(alpha = 0.36f),
+                0.55f to SHADE.copy(alpha = 0.14f),
+                1f to Color.Transparent,
+            ),
+            center = Offset(center.x + r * 0.72f, center.y + r * 0.82f),
+            radius = reach,
+        ),
+        topLeft = boxTopLeft,
+        size = boxSize,
+    )
+    // 底部接触暗部
+    drawRect(
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0f to Color.Transparent,
+                1f to SHADE.copy(alpha = 0.28f),
+            ),
+            startY = center.y + r * 0.08f,
+            endY = center.y + r * 1.05f,
+        ),
+        topLeft = Offset(center.x - reach, center.y + r * 0.08f),
+        size = Size(reach * 2f, r * 1.10f),
+    )
+    // 白色弧形高光 + 眼神光小圆点
+    drawHighlight(center, side)
+    drawCircle(
+        color = Color.White.copy(alpha = 0.72f),
+        radius = r * 0.075f,
+        center = Offset(center.x - r * 0.34f, center.y - r * 0.30f),
+    )
 }
 
 // ----------------------------------------------------------------- 占位
@@ -384,17 +494,45 @@ internal fun DrawScope.drawExpression(
     side: Float,
     ink: Color,
     tint: Color,
+    blush: Boolean = true,
 ) {
     val r = side * 0.30f
-    val eyeY = center.y - r * 0.14f
+    val eyeY = center.y - r * 0.16f
     val eyeDx = r * 0.33f
     val mouthY = center.y + r * 0.30f
     val stroke = side * 0.016f
     val round = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
-    fun eyes(radius: Float, dyLeft: Float = 0f, dyRight: Float = 0f) {
-        drawCircle(color = ink, radius = radius, center = Offset(center.x - eyeDx, eyeY + dyLeft))
-        drawCircle(color = ink, radius = radius, center = Offset(center.x + eyeDx, eyeY + dyRight))
+    // 双颊腮红（垫在五官之下，增加喜感；水样等扁平形状不画，避免腮红落在主体外）
+    if (blush) {
+        listOf(-1f, 1f).forEach { sideSign ->
+            drawOval(
+                color = ArtColors.blush.copy(alpha = 0.45f),
+                topLeft = Offset(center.x + sideSign * r * 0.66f - r * 0.17f, mouthY - r * 0.16f),
+                size = Size(r * 0.34f, r * 0.20f),
+            )
+        }
+    }
+
+    // 水汪汪大眼：眼白 + 墨色描边 + 偏下瞳仁 + 左上眼神光
+    fun eyes(radius: Float = r * 0.105f, dyLeft: Float = 0f, dyRight: Float = 0f) {
+        listOf(-eyeDx to dyLeft, eyeDx to dyRight).forEach { (dx, dy) ->
+            val c = Offset(center.x + dx, eyeY + dy)
+            drawCircle(color = Color.White, radius = radius, center = c)
+            drawCircle(
+                color = ArtColors.subjectInk,
+                radius = radius,
+                center = c,
+                style = Stroke(width = stroke * 0.85f),
+            )
+            val pupil = Offset(c.x + radius * 0.12f, c.y + radius * 0.14f)
+            drawCircle(color = ArtColors.subjectInk, radius = radius * 0.50f, center = pupil)
+            drawCircle(
+                color = Color.White,
+                radius = radius * 0.22f,
+                center = Offset(pupil.x - radius * 0.36f, pupil.y - radius * 0.34f),
+            )
+        }
     }
 
     fun smile(sweep: Float, halfWidth: Float, lift: Float) {
@@ -418,42 +556,41 @@ internal fun DrawScope.drawExpression(
                     startAngle = 200f,
                     sweepAngle = 140f,
                     useCenter = false,
-                    topLeft = Offset(center.x + dx - r * 0.16f, eyeY - r * 0.10f),
-                    size = Size(r * 0.32f, r * 0.24f),
+                    topLeft = Offset(center.x + dx - r * 0.19f, eyeY - r * 0.12f),
+                    size = Size(r * 0.38f, r * 0.28f),
                     style = round,
                 )
             }
-            // 大张口弧（下开口，fill ink @0.85）
+            // 大张口弧（下开口，fill ink @0.85）+ 小舌头
+            val mouthTopLeft = Offset(center.x - r * 0.36f, mouthY - r * 0.24f)
+            val mouthSize = Size(r * 0.72f, r * 0.58f)
             drawArc(
-                color = ink.copy(alpha = 0.85f),
+                color = ink.copy(alpha = 0.88f),
                 startAngle = 0f,
                 sweepAngle = 180f,
                 useCenter = true,
-                topLeft = Offset(center.x - r * 0.34f, mouthY - r * 0.22f),
-                size = Size(r * 0.68f, r * 0.52f),
+                topLeft = mouthTopLeft,
+                size = mouthSize,
             )
-            // 双颊腮红
-            listOf(-r * 0.62f, r * 0.62f).forEach { dx ->
-                drawCircle(
-                    color = ink.copy(alpha = 0.22f),
-                    radius = r * 0.13f,
-                    center = Offset(center.x + dx, mouthY - r * 0.06f),
-                )
-            }
+            drawOval(
+                color = ArtColors.blush.copy(alpha = 0.95f),
+                topLeft = Offset(center.x - r * 0.13f, mouthY + r * 0.13f),
+                size = Size(r * 0.26f, r * 0.16f),
+            )
         }
 
         ExpressionGlyph.GRIN_ARC -> {
-            eyes(r * 0.055f)
+            eyes()
             smile(sweep = 120f, halfWidth = r * 0.30f, lift = r * 0.20f)
         }
 
         ExpressionGlyph.SMILE_ARC -> {
-            eyes(r * 0.055f)
+            eyes()
             smile(sweep = 90f, halfWidth = r * 0.28f, lift = r * 0.14f)
         }
 
         ExpressionGlyph.SOFT_LINE -> {
-            eyes(r * 0.045f)
+            eyes()
             drawLine(
                 color = ink,
                 start = Offset(center.x - r * 0.18f, mouthY),
@@ -464,18 +601,18 @@ internal fun DrawScope.drawExpression(
         }
 
         ExpressionGlyph.CALM_DOT -> {
-            eyes(r * 0.055f)
-            drawCircle(color = ink, radius = r * 0.03f, center = Offset(center.x, mouthY))
+            eyes()
+            drawCircle(color = ink, radius = r * 0.045f, center = Offset(center.x, mouthY))
         }
 
         ExpressionGlyph.TENSE_BROWS -> {
-            eyes(r * 0.055f)
+            eyes()
             // 上方 2 条短斜眉（内低外高）
-            listOf(-1f, 1f).forEach { side_ ->
+            listOf(-1f, 1f).forEach { sideSign ->
                 drawLine(
                     color = ink,
-                    start = Offset(center.x + side_ * eyeDx * 0.55f, eyeY - r * 0.20f),
-                    end = Offset(center.x + side_ * eyeDx * 1.25f, eyeY - r * 0.32f),
+                    start = Offset(center.x + sideSign * eyeDx * 0.55f, eyeY - r * 0.25f),
+                    end = Offset(center.x + sideSign * eyeDx * 1.22f, eyeY - r * 0.38f),
                     strokeWidth = stroke,
                     cap = StrokeCap.Round,
                 )
@@ -496,7 +633,7 @@ internal fun DrawScope.drawExpression(
         }
 
         ExpressionGlyph.UNEASY_WAVE -> {
-            eyes(r * 0.055f, dyLeft = 0f, dyRight = r * 0.03f)
+            eyes(dyLeft = 0f, dyRight = r * 0.03f)
             val wave = Path().apply {
                 moveTo(center.x - r * 0.20f, mouthY)
                 cubicTo(
@@ -514,13 +651,13 @@ internal fun DrawScope.drawExpression(
         }
 
         ExpressionGlyph.FROWN_ARC -> {
-            eyes(r * 0.055f)
+            eyes()
             // 2 条皱眉（内高外低）
-            listOf(-1f, 1f).forEach { side_ ->
+            listOf(-1f, 1f).forEach { sideSign ->
                 drawLine(
                     color = ink,
-                    start = Offset(center.x + side_ * eyeDx * 0.55f, eyeY - r * 0.32f),
-                    end = Offset(center.x + side_ * eyeDx * 1.25f, eyeY - r * 0.20f),
+                    start = Offset(center.x + sideSign * eyeDx * 0.55f, eyeY - r * 0.39f),
+                    end = Offset(center.x + sideSign * eyeDx * 1.22f, eyeY - r * 0.26f),
                     strokeWidth = stroke,
                     cap = StrokeCap.Round,
                 )
@@ -538,12 +675,12 @@ internal fun DrawScope.drawExpression(
         }
 
         ExpressionGlyph.EYES_SHUT -> {
-            // 闭眼：两条 0.16r 横线
+            // 闭眼：两条横线
             listOf(-eyeDx, eyeDx).forEach { dx ->
                 drawLine(
                     color = ink,
-                    start = Offset(center.x + dx - r * 0.16f, eyeY),
-                    end = Offset(center.x + dx + r * 0.16f, eyeY),
+                    start = Offset(center.x + dx - r * 0.19f, eyeY),
+                    end = Offset(center.x + dx + r * 0.19f, eyeY),
                     strokeWidth = stroke,
                     cap = StrokeCap.Round,
                 )
@@ -556,9 +693,9 @@ internal fun DrawScope.drawExpression(
                 cap = StrokeCap.Round,
             )
             // 双侧 2 条「用力」短竖线
-            listOf(-1f, 1f).forEach { side_ ->
+            listOf(-1f, 1f).forEach { sideSign ->
                 repeat(2) { index ->
-                    val x = center.x + side_ * r * (0.95f + index * 0.16f)
+                    val x = center.x + sideSign * r * (0.95f + index * 0.16f)
                     drawLine(
                         color = ink.copy(alpha = 0.55f),
                         start = Offset(x, eyeY - r * 0.02f),
@@ -955,10 +1092,10 @@ fun DrawScope.drawSharePoop(
     val clip = Path()
     silhouette.forEach { sub -> clip.op(clip, sub, PathOperation.Union) }
     if (!clip.isEmpty) {
-        clipPath(clip) { drawHighlight(center, side) }
+        clipPath(clip) { drawShading(center, r, side) }
     }
     // ⑤ 表情
-    drawExpression(RecorderArt.expressionGlyph(spec.expression), center, side, faceInk, tint)
+    drawExpression(RecorderArt.expressionGlyph(spec.expression), center, side, faceInk, tint, blush = glyph != ShapeGlyph.WATERY)
     // ⑥ 异常特征点缀
     drawMarkers(spec.markerDecorations, center, r, side)
     // ⑦ 顺畅度道具（静态呈现）

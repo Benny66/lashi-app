@@ -611,8 +611,17 @@ fun StickerChip(
         ChipState.Rest -> colors.ink
     }
     val style = (textStyle ?: PoopType.label.style).let { base ->
-        if (selected) base.copy(color = contentColor, fontWeight = FontWeight.Medium)
-        else base.copy(color = contentColor)
+        if (selected) {
+            // 基础字重已 ≥ Medium 时保留（如加大加粗的气泡文字），否则按选中态升到 Medium
+            val selectedWeight = if ((base.fontWeight?.weight ?: 400) >= FontWeight.Medium.weight) {
+                base.fontWeight
+            } else {
+                FontWeight.Medium
+            }
+            base.copy(color = contentColor, fontWeight = selectedWeight)
+        } else {
+            base.copy(color = contentColor)
+        }
     }
     val semanticsModifier = if (fieldName != null) {
         Modifier.bubbleSemantics(fieldName, text, selected)

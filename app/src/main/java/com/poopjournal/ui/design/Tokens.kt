@@ -340,6 +340,9 @@ object ArtColors {
     val sweat: Color = Color(0xFF96C4E8)
     val sweatSmall: Color = Color(0x8896C4E8)
     val sweatLarge: Color = Color(0xAA7FB6E6)
+
+    /** 主体腮红（柔和珊瑚粉，半透明叠加在面部两侧）。 */
+    val blush: Color = Color(0xFFF58A80)
 }
 
 /** 由色板派生 Material 配色（弹层、开关、输入框仍读 `MaterialTheme`）。 */

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -21,16 +20,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.poopjournal.domain.Motion
 import com.poopjournal.domain.MotionTier
 import com.poopjournal.domain.RecorderOption
 import com.poopjournal.domain.ShakeStyle
 import com.poopjournal.ui.design.ChipState
+import com.poopjournal.ui.design.PoopType
 import com.poopjournal.ui.design.StickerChip
 import kotlinx.coroutines.delay
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** 椭圆轨道参数（附录 B.3 硬尺寸：长半轴 128dp / 短半轴 96dp、±12dp 错落、热区 ≥48dp）。 */
@@ -119,6 +124,13 @@ fun BubbleTrack(
         0f
     }
 
+    // 气泡文字比通用 label 大一号并加粗，远看也能一眼读清
+    val bubbleTextStyle = PoopType.label.style.copy(
+        fontSize = 15.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+
     // 字体放大到 200% 时：气泡文字换 2 行 + 轨道纵向可滚
     val fontScale = LocalDensity.current.fontScale
     val bigFont = fontScale > 1.5f
@@ -144,23 +156,50 @@ fun BubbleTrack(
                 val (dx, dy) = TrackGeometry.position(index, options.size)
                 val targetX = centerX + dx
                 val targetY = centerY + dy + floatOffsetDp + shake.value
-                StickerChip(
-                    text = option.label,
-                    state = when {
-                        flashBlocked -> ChipState.Blocked
-                        option.selected -> ChipState.Selected
-                        else -> ChipState.Rest
-                    },
-                    onClick = { onPick(option) },
-                    modifier = Modifier.offset(
-                        x = (targetX - 44f).coerceIn(0f, (stageWidth - 88f).coerceAtLeast(0f)).dp,
-                        y = (targetY - 24f).coerceAtLeast(0f).dp,
+                Box(
+                    modifier = Modifier.placeCentered(
+                        cx = targetX,
+                        cy = targetY,
+                        stageWidth = stageWidth.dp,
+                        stageHeight = contentHeight.dp,
                     ),
-                    fieldName = fieldName,
-                    tier = tier,
-                    maxLines = maxLines,
-                )
+                ) {
+                    StickerChip(
+                        text = option.label,
+                        state = when {
+                            flashBlocked -> ChipState.Blocked
+                            option.selected -> ChipState.Selected
+                            else -> ChipState.Rest
+                        },
+                        onClick = { onPick(option) },
+                        fieldName = fieldName,
+                        tier = tier,
+                        maxLines = maxLines,
+                        textStyle = bubbleTextStyle,
+                        horizontalPadding = 12.dp,
+                    )
+                }
             }
         }
     }
 }
+
+/**
+ * 把子项的中心点摆到 ([cx], [cy])（dp，原点为舞台左上），并夹在舞台内：
+ * 气泡变宽后不会再顶到屏幕边缘或被裁掉，同时点击热区仍只在气泡自身范围内。
+ */
+private fun Modifier.placeCentered(cx: Float, cy: Float, stageWidth: Dp, stageHeight: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val stageW = stageWidth.roundToPx()
+        val stageH = stageHeight.roundToPx()
+        val w = stageW.coerceAtLeast(placeable.width)
+        val h = stageH.coerceAtLeast(placeable.height)
+        layout(w, h) {
+            val x = (cx.dp.roundToPx() - placeable.width / 2f)
+                .coerceIn(0f, (w - placeable.width).toFloat().coerceAtLeast(0f))
+            val y = (cy.dp.roundToPx() - placeable.height / 2f)
+                .coerceIn(0f, (h - placeable.height).toFloat().coerceAtLeast(0f))
+            placeable.place(x.roundToInt(), y.roundToInt())
+        }
+    }
