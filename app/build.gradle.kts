@@ -21,8 +21,8 @@ android {
         applicationId = "com.poopjournal.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
 
         // 匿名统计上报端点：默认空 → 装配 NoopSink（不发任何请求）；仅从这里注入，不写死在源码/资源
         buildConfigField("String", "ANALYTICS_ENDPOINT", "\"\"")

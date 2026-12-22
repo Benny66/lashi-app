@@ -119,7 +119,7 @@ bash scripts/package.sh major    # 2.0.0
 
 > **签名说明**：正式包使用本地 `keystore/lashi-release.jks` + `keystore.properties` 签名，二者已在 `.gitignore` 中，**不会也不应提交到仓库**。请自行妥善备份；丢失后已安装旧版本的设备无法覆盖升级。release 包与 debug 包签名不同，不能相互覆盖安装。
 
-版本记录见 [docs/打包记录.md](docs/打包记录.md)，当前最新版本 **v1.0.2（versionCode 3）**。
+版本记录见 [docs/打包记录.md](docs/打包记录.md)，当前最新版本 **v1.0.3（versionCode 4）**。
 
 ## 文档
 
