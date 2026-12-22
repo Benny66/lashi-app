@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色：跟随系统深浅色 -->
+    <style name="Theme.PoopJournal" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF15100C</item>
+    </style>
+</resources>

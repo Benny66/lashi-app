@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">便便日记</string>
+
+    <!-- 附录 B.8 固定文案（与 domain/Copy.kt 逐字一致，由 CopyComplianceTest 断言） -->
+    <string name="home_empty">拉完记一笔，只要 3 下</string>
+    <string name="guide_shape">今天是什么形状？</string>
+    <string name="guide_color">什么颜色？</string>
+    <string name="guide_ease">拉得顺不顺？</string>
+    <string name="guide_feeling">拉完什么感觉？（可后补）</string>
+    <string name="placeholder_unselected">点一下气泡，它会变样</string>
+    <string name="save_idle">拉完了</string>
+    <string name="save_saving">保存中…</string>
+    <string name="save_success">记下了</string>
+    <string name="draft_prompt">上次的没记完，继续？</string>
+    <string name="draft_continue">继续</string>
+    <string name="draft_discard">丢弃</string>
+    <string name="duplicate_prompt">刚刚记过一笔，还要再记一条吗？</string>
+    <string name="duplicate_another">再记一笔</string>
+    <string name="duplicate_edit_last">改上一条</string>
+    <string name="duplicate_cancel">取消</string>
+    <string name="color_notice">这个颜色建议留意。偶尔一次可能和饮食有关；若持续出现，建议咨询医生。</string>
+    <string name="long_sit_hint">蹲了 10 分钟以上，起来活动一下更好。</string>
+    <string name="disclaimer">本应用仅用于个人记录，不提供诊断或治疗建议。身体不适请及时就医。</string>
+    <string name="stats_empty">还没有足够的数据</string>
+    <string name="sample_too_small">样本较少，仅作参考</string>
+
+    <!-- 本期实现补充（中性、无判定词） -->
+    <string name="today_not_recorded">今天还没记</string>
+    <string name="missing_prefix">还差：</string>
+    <string name="time_after_now">不能晚于现在</string>
+    <string name="note_too_long">最多 200 字</string>
+    <string name="scene_custom_hint">写个地方名，最多 10 个字</string>
+    <string name="export_incomplete">导出未完成</string>
+    <string name="motion_reduced_hint">已简化动画，可在设置中切换列表模式</string>
+    <string name="unrecorded_scene">未记录场景</string>
+    <string name="data_unreadable">数据无法读取</string>
+
+    <!-- 便后感受台词（附录 B.4，设计统一口径，无医疗词） -->
+    <string name="feeling_line_relieved">爽～</string>
+    <string name="feeling_line_satisfied">轻松了</string>
+    <string name="feeling_line_neutral">没事发生</string>
+    <string name="feeling_line_incomplete">还没完…</string>
+    <string name="feeling_line_unwell">不太舒服</string>
+
+    <!-- 批次 3：页面 / 无障碍 / 合规补充文案 -->
+    <string name="save_failed">没记上，再试一次</string>
+    <string name="storage_full">空间不足，清理后可重试</string>
+    <string name="today">今天</string>
+    <string name="yesterday">昨天</string>
+    <string name="supplement_feeling">补感受</string>
+    <string name="supplement_note">补备注</string>
+    <string name="sample_badge">示例</string>
+    <string name="sample_delete">删除示例</string>
+    <string name="share">分享</string>
+    <string name="undo">撤销</string>
+    <string name="delete">删除</string>
+    <string name="purge">彻底删除</string>
+    <string name="restore">恢复</string>
+    <string name="confirm">确定</string>
+    <string name="close">关闭</string>
+    <string name="cancel">取消</string>
+    <string name="record_entry">记一笔</string>
+    <string name="screen_calendar">日历</string>
+    <string name="screen_trash">回收站</string>
+    <string name="screen_stats">统计</string>
+    <string name="screen_profile">我的</string>
+    <string name="screen_settings">设置</string>
+    <string name="screen_about">关于</string>
+    <string name="screen_policy">隐私政策</string>
+    <string name="screen_privacy">隐私</string>
+    <string name="screen_data">数据</string>
+    <string name="screen_preferences">隐私与数据</string>
+    <string name="stats_overview">概览</string>
+    <string name="stats_shape">形状分布</string>
+    <string name="stats_scene_ease">场景 × 顺畅度</string>
+    <string name="stats_feeling">便后感受</string>
+    <string name="range_7d">近 7 天</string>
+    <string name="range_30d">近 30 天</string>
+    <string name="stats_today_count">今日次数</string>
+    <string name="stats_week_count">本周次数</string>
+    <string name="stats_since_last">距上次</string>
+    <string name="stats_streak">连续记录天数</string>
+    <string name="stats_streak_suffix">天</string>
+    <string name="consent_summary">本应用只在本机记录你的排便情况，用于个人回顾；数据不上传、不共享，也不提供医疗建议。</string>
+    <string name="consent_check_policy">我已阅读并同意《隐私政策》，同意本机处理我的排便健康数据</string>
+    <string name="consent_check_age">我已年满 14 周岁</string>
+    <string name="consent_agree">同意并开始</string>
+    <string name="consent_decline">拒绝</string>
+    <string name="consent_view_policy">查看隐私政策</string>
+    <string name="policy_text">《便便日记》隐私政策（摘要）
+
+一、处理目的：仅用于你本人的记录与回顾。
+二、处理方式：全部在你本机完成，应用不设账号、不做云同步。
+三、数据种类：记录内容（形状、颜色、异常特征、顺畅度、时长、便后感受、姿势、脚凳、场景、备注）、草稿与设置。
+四、加密与留存：本机数据库加密保存；删除后进入回收站，保留 7 天；导出文件由你自行选择保存位置。
+五、你的权利：可随时查看、修改、删除、导出；可在「我的 · 隐私与数据」撤回同意，撤回后立即清空本机数据并停止处理。
+六、匿名统计：默认关闭，开启需单独确认；只上报事件名与白名单属性，不含任何记录内容；可随时关闭并重置随机设备标识。
+七、联系方式：请通过应用商店页面反馈。</string>
+    <string name="revoke_title">撤回同意并清空本机数据？</string>
+    <string name="revoke_body">撤回后将清空本机全部记录、草稿、回收站与缓存，并停止一切处理，无法恢复。</string>
+    <string name="clear_all">清空全部记录</string>
+    <string name="clear_title">清空全部记录？</string>
+    <string name="clear_body">回收站也会清空，无法恢复。</string>
+    <string name="clear_check">我已知晓并确认清空</string>
+    <string name="settings_record_mode">记录方式</string>
+    <string name="mode_visual">可视化</string>
+    <string name="mode_list">简洁列表</string>
+    <string name="settings_reduce_motion">减弱动态效果</string>
+    <string name="settings_vibrate">轻震动反馈</string>
+    <string name="settings_stats">匿名统计</string>
+    <string name="stats_confirm_title">开启匿名统计？</string>
+    <string name="stats_confirm_body">只上报事件名与白名单属性，不含任何记录内容；可随时关闭，关闭即停止并重置随机设备标识。</string>
+    <string name="stats_confirm_ok">确认开启</string>
+    <string name="share_card_title">分享竖图</string>
+    <string name="share_card_note">显示备注</string>
+    <string name="share_card_scene_custom">显示自定义场景名</string>
+    <string name="share_card_generate">生成并分享</string>
+    <string name="share_card_hint">默认不显示备注与自定义场景名，时刻显示为上午 / 下午。</string>
+    <string name="export_title">导出数据</string>
+    <string name="export_json">导出 JSON</string>
+    <string name="export_csv">导出 CSV</string>
+    <string name="delete_title">彻底删除这条记录？</string>
+    <string name="delete_body">彻底删除后无法恢复。</string>
+    <string name="restore_title">恢复这条记录？</string>
+    <string name="optional_title">其他选填</string>
+    <string name="field_posture">姿势</string>
+    <string name="field_stool">脚凳</string>
+    <string name="field_scene">场景</string>
+    <string name="field_markers">异常特征</string>
+    <string name="field_duration">时长</string>
+    <string name="field_note">备注</string>
+    <string name="field_occurred_at">发生时间</string>
+    <string name="time_earlier_today">今天更早</string>
+    <string name="time_yesterday">昨天</string>
+    <string name="time_pick">自选时间</string>
+    <string name="add_shortcut">添加桌面快捷方式</string>
+    <string name="shortcut_short">记一笔</string>
+    <string name="shortcut_long">便便日记 · 记一笔</string>
+    <string name="shortcut_disabled">当前不可用</string>
+    <string name="about_version">版本</string>
+    <string name="about_contact">联系方式</string>
+    <string name="about_contact_value">请通过应用商店页面反馈</string>
+    <string name="status_saved">已保存</string>
+    <string name="sample_hint">这是一条示例，删除后不影响你的数据</string>
+    <string name="list_mode_section_optional">其他选填（姿势 / 脚凳 / 场景 / 异常特征 / 时长 / 备注）</string>
+    <string name="a11y_selected">已选中</string>
+    <string name="a11y_not_selected">未选中</string>
+    <string name="data_unreadable_title">数据无法读取</string>
+    <string name="data_unreadable_clear">清空并重新开始</string>
+    <string name="data_unreadable_keep">保留</string>
+
+    <!-- 重设计新增（design.md D9，中性、无判定词） -->
+    <string name="screen_timeline">时间线</string>
+    <string name="back">返回</string>
+    <string name="prev_month">上个月</string>
+    <string name="next_month">下个月</string>
+    <string name="time_hour">时</string>
+    <string name="time_minute">分</string>
+    <string name="deleted_one">已删除这条记录</string>
+    <string name="trash_empty">回收站是空的</string>
+    <string name="consent_point_local">只存在这台手机里</string>
+    <string name="consent_point_offline">不联网、不上传、不共享</string>
+    <string name="consent_point_export">随时可导出、可删除</string>
+</resources>

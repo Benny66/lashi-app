@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 浅色（默认）；深色见 values-night/themes.xml，窗口底色跟随系统深浅色 -->
+    <style name="Theme.PoopJournal" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFFFF8EE</item>
+    </style>
+</resources>
