@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.poopjournal.domain.Copy
+import com.poopjournal.domain.Ease
 import com.poopjournal.domain.Effect
 import com.poopjournal.domain.Marker
 import com.poopjournal.domain.Motion
@@ -103,10 +105,7 @@ fun PoopCanvas(
         label = "artPulse",
     )
     val wobble = if (still) 0f else pulse * 2f - 1f
-    val tint = ShapePalette.of(spec.tint, dark)
-    val faceInk = if (spec.tint != null) ShapePalette.inkFor(spec.tint, dark) else colors.ink
     val glyph = RecorderArt.glyphOf(spec)
-    val expressionGlyph = RecorderArt.expressionGlyph(spec.expression)
 
     Canvas(modifier = modifier.aspectRatio(1f)) {
         val side = minOf(size.width, size.height)
@@ -118,12 +117,6 @@ fun PoopCanvas(
                 drawPlaceholder(center, side, colors.ink, colors.decorDot)
                 drawGlyph(measurer, center, side, colors.ink)
             } else {
-                // ① 地面阴影
-                drawOval(
-                    color = colors.ink.copy(alpha = 0.06f),
-                    topLeft = Offset(center.x - r * 1.15f, center.y + r * 1.02f),
-                    size = Size(r * 2.30f, side * 0.07f),
-                )
                 val floatY = if (!still && Effect.FLOAT_UP in spec.effects) -6.dp.toPx() * pulse else 0f
                 val bounceY = if (!still && Effect.LIGHT_BOUNCE in spec.effects) 4.dp.toPx() * pulse else 0f
                 val shakeX = when {
@@ -133,28 +126,15 @@ fun PoopCanvas(
                     else -> 0f
                 }
                 val bodyCenter = Offset(center.x + shakeX, center.y + floatY + bounceY)
-                // ②③ 主体 + 贴纸轮廓
-                val silhouette = drawShape(glyph, bodyCenter, r, tint, colors.ink, outlineWidth)
-                // ④ 左上 35° 高光（裁在主体轮廓内，避免溢出成游离弧线）
-                val clip = Path()
-                silhouette.forEach { sub -> clip.op(clip, sub, PathOperation.Union) }
-                if (!clip.isEmpty) {
-                    clipPath(clip) { drawShading(bodyCenter, r, side) }
-                }
-                // ⑤ 表情
-                drawExpression(expressionGlyph, bodyCenter, side, faceInk, tint, blush = glyph != ShapeGlyph.WATERY)
-                // ⑥ 异常特征点缀
-                drawMarkers(spec.markerDecorations, bodyCenter, r, side)
-                // ⑦ 顺畅度道具
-                drawEffects(
-                    effects = spec.effects,
-                    center = center,
-                    r = r,
+                drawCharacter(
+                    spec = spec,
+                    center = bodyCenter,
                     side = side,
-                    ink = faceInk,
-                    dot = colors.decorDot,
+                    ink = colors.ink,
+                    outlineWidth = outlineWidth,
                     pulse = pulse,
                     still = still,
+                    dark = dark,
                 )
             }
         }
@@ -305,6 +285,38 @@ internal fun DrawScope.drawShape(
                 drawPath(path = tier, color = ink, style = outline)
                 silhouette += tier
             }
+            // 顶部卷尖（噗噗 IP 的标志性小尖尖，先画在顶层之下，露出上半截）
+            val tipBaseY = center.y - r * 0.46f
+            val tip = Path().apply {
+                moveTo(center.x - r * 0.24f, tipBaseY)
+                cubicTo(
+                    center.x - r * 0.28f, center.y - r * 0.80f,
+                    center.x - r * 0.02f, center.y - r * 1.06f,
+                    center.x + r * 0.18f, center.y - r * 0.98f,
+                )
+                cubicTo(
+                    center.x + r * 0.02f, center.y - r * 0.92f,
+                    center.x + r * 0.20f, center.y - r * 0.78f,
+                    center.x + r * 0.24f, tipBaseY,
+                )
+                close()
+            }
+            fillVolume(tip, Offset(center.x, center.y - r * 0.72f), r * 0.30f, r * 0.30f, tint.mix(Color.White, 0.08f))
+            val tipEdge = Path().apply {
+                moveTo(center.x - r * 0.24f, tipBaseY)
+                cubicTo(
+                    center.x - r * 0.28f, center.y - r * 0.80f,
+                    center.x - r * 0.02f, center.y - r * 1.06f,
+                    center.x + r * 0.18f, center.y - r * 0.98f,
+                )
+                cubicTo(
+                    center.x + r * 0.02f, center.y - r * 0.92f,
+                    center.x + r * 0.20f, center.y - r * 0.78f,
+                    center.x + r * 0.24f, tipBaseY,
+                )
+            }
+            drawPath(path = tipEdge, color = ink, style = outline)
+            silhouette += tip
         }
 
         ShapeGlyph.SOFT_BLOB -> {
@@ -713,35 +725,69 @@ internal fun DrawScope.drawExpression(
 
 internal fun DrawScope.drawMarkers(markers: Set<Marker>, center: Offset, r: Float, side: Float) {
     if (markers.isEmpty()) return
+    val ow = side * 0.012f
+    val stroke = Stroke(width = ow * 0.75f, join = StrokeJoin.Round, cap = StrokeCap.Round)
     markers.forEach { marker ->
         when (marker) {
-            Marker.MUCUS -> drawCircle(
-                color = ArtColors.markerMucus,
-                radius = r * 0.12f,
-                center = Offset(center.x - r * 0.2f, center.y - r * 0.3f),
-            )
-
-            Marker.BLOOD -> drawLine(
-                color = ArtColors.markerBlood,
-                start = Offset(center.x + r * 0.1f, center.y - r * 0.2f),
-                end = Offset(center.x + r * 0.3f, center.y + r * 0.25f),
-                strokeWidth = side * 0.012f,
-                cap = StrokeCap.Round,
-            )
-
-            Marker.UNDIGESTED -> repeat(3) { index ->
-                drawCircle(
-                    color = ArtColors.markerUndigested,
-                    radius = r * 0.05f,
-                    center = Offset(center.x - r * 0.4f + index * r * 0.35f, center.y + r * 0.38f),
-                )
+            // 黏液 → 左上角透明小泡泡
+            Marker.MUCUS -> {
+                val c = Offset(center.x - r * 1.06f, center.y - r * 1.02f)
+                drawCircle(color = Color.White.copy(alpha = 0.72f), radius = r * 0.19f, center = c)
+                drawCircle(color = ArtColors.ice, radius = r * 0.19f, center = c, style = stroke)
+                drawCircle(color = Color.White.copy(alpha = 0.78f), radius = r * 0.085f, center = Offset(c.x + r * 0.20f, c.y + r * 0.16f))
+                drawCircle(color = ArtColors.ice, radius = r * 0.085f, center = Offset(c.x + r * 0.20f, c.y + r * 0.16f), style = Stroke(width = ow * 0.55f))
+                drawCircle(color = Color.White, radius = r * 0.05f, center = Offset(c.x - r * 0.055f, c.y - r * 0.065f))
             }
 
-            Marker.OILY -> drawOval(
-                color = ArtColors.markerOily,
-                topLeft = Offset(center.x - r * 0.5f, center.y + r * 0.08f),
-                size = Size(r * 0.5f, r * 0.25f),
-            )
+            // 血丝 → 左下角小红滴
+            Marker.BLOOD -> {
+                val c = Offset(center.x - r * 1.10f, center.y + r * 0.74f)
+                val dropR = r * 0.15f
+                val drop = Path().apply {
+                    moveTo(c.x, c.y - dropR * 1.35f)
+                    cubicTo(c.x + dropR * 0.9f, c.y - dropR * 0.2f, c.x + dropR, c.y + dropR * 0.55f, c.x, c.y + dropR)
+                    cubicTo(c.x - dropR, c.y + dropR * 0.55f, c.x - dropR * 0.9f, c.y - dropR * 0.2f, c.x, c.y - dropR * 1.35f)
+                    close()
+                }
+                drawPath(path = drop, color = PoopColors.Light.danger)
+                drawPath(path = drop, color = ArtColors.subjectInk, style = stroke)
+                drawCircle(color = Color.White.copy(alpha = 0.8f), radius = dropR * 0.24f, center = Offset(c.x - dropR * 0.28f, c.y + dropR * 0.05f))
+            }
+
+            // 未消化颗粒 → 右下角三颗小谷粒
+            Marker.UNDIGESTED -> repeat(3) { index ->
+                val c = Offset(
+                    center.x + r * (0.78f + index * 0.17f),
+                    center.y + r * (0.96f - (index % 2) * 0.12f),
+                )
+                val rad = r * 0.075f
+                drawCircle(color = Color.White.copy(alpha = 0.9f), radius = rad * 1.45f, center = c)
+                drawCircle(color = ArtColors.markerUndigested, radius = rad, center = c)
+                drawCircle(color = ArtColors.subjectInk, radius = rad * 1.45f, center = c, style = Stroke(width = ow * 0.5f))
+                drawCircle(color = Color.White.copy(alpha = 0.65f), radius = rad * 0.3f, center = Offset(c.x - rad * 0.3f, c.y - rad * 0.3f))
+            }
+
+            // 油亮 → 右上角一滴反光油珠
+            Marker.OILY -> {
+                val c = Offset(center.x + r * 1.06f, center.y - r * 1.02f)
+                drawOval(
+                    color = Color.White.copy(alpha = 0.85f),
+                    topLeft = Offset(c.x - r * 0.24f, c.y - r * 0.14f),
+                    size = Size(r * 0.48f, r * 0.28f),
+                )
+                drawOval(
+                    color = ArtColors.subjectInk,
+                    topLeft = Offset(c.x - r * 0.24f, c.y - r * 0.14f),
+                    size = Size(r * 0.48f, r * 0.28f),
+                    style = stroke,
+                )
+                drawOval(
+                    color = PoopColors.Light.decorDot.copy(alpha = 0.75f),
+                    topLeft = Offset(c.x - r * 0.12f, c.y - r * 0.07f),
+                    size = Size(r * 0.24f, r * 0.10f),
+                )
+                drawCircle(color = Color.White, radius = r * 0.035f, center = Offset(c.x - r * 0.13f, c.y - r * 0.05f))
+            }
 
             Marker.NONE -> Unit
         }
@@ -1073,32 +1119,101 @@ fun DrawScope.drawSharePoop(
     side: Float,
     dark: Boolean = false,
 ) {
+    if (RecorderArt.glyphOf(spec) == ShapeGlyph.PLACEHOLDER) return
+    drawCharacter(
+        spec = spec,
+        center = center,
+        side = side,
+        ink = ArtColors.subjectInk,
+        outlineWidth = side * 0.012f,
+        pulse = 0f,
+        still = true,
+        dark = dark,
+    )
+}
+
+// ----------------------------------------------------------------- IP 换装角色（噗噗）
+
+/** 各形状相对 `r` 的顶部 / 底部 / 半宽系数（给鞋脚、帽子、头带等找锚点）。 */
+private fun topFactor(glyph: ShapeGlyph): Float = when (glyph) {
+    ShapeGlyph.LUMPS -> -1.00f
+    ShapeGlyph.LUMPY -> -0.56f
+    ShapeGlyph.CRACKED -> -0.85f
+    ShapeGlyph.SMOOTH -> -1.08f
+    ShapeGlyph.SOFT_BLOB -> -0.32f
+    ShapeGlyph.MUSHY -> -0.44f
+    ShapeGlyph.WATERY -> -0.22f
+    ShapeGlyph.PLACEHOLDER -> 0f
+}
+
+private fun bottomFactor(glyph: ShapeGlyph): Float = when (glyph) {
+    ShapeGlyph.LUMPS -> 0.92f
+    ShapeGlyph.LUMPY -> 0.38f
+    ShapeGlyph.CRACKED -> 0.85f
+    ShapeGlyph.SMOOTH -> 0.86f
+    ShapeGlyph.SOFT_BLOB -> 0.36f
+    ShapeGlyph.MUSHY -> 0.42f
+    ShapeGlyph.WATERY -> 0.20f
+    ShapeGlyph.PLACEHOLDER -> 0f
+}
+
+private fun halfWidthFactor(glyph: ShapeGlyph): Float = when (glyph) {
+    ShapeGlyph.LUMPS -> 1.00f
+    ShapeGlyph.LUMPY -> 1.00f
+    ShapeGlyph.CRACKED -> 1.00f
+    ShapeGlyph.SMOOTH -> 1.00f
+    ShapeGlyph.SOFT_BLOB -> 1.12f
+    ShapeGlyph.MUSHY -> 1.14f
+    ShapeGlyph.WATERY -> 1.20f
+    ShapeGlyph.PLACEHOLDER -> 1.00f
+}
+
+/**
+ * 完整角色（IP「噗噗」）：地面阴影 → 背后彩虹 → 小短腿短手 → 主体（3D 渐变 + 光影 + 贴纸轮廓）
+ * → 表情腮红 → 换装（顺畅度服饰 / 便后感受道具）→ 异常特征贴纸 → 顺畅度动效。
+ *
+ * 同一条记录换形状 = 变身形，换颜色 = 换配色，换顺畅度 = 换服饰，换感受 = 换表情与道具，
+ * 每点一下都像给噗噗换了一套行头。
+ */
+internal fun DrawScope.drawCharacter(
+    spec: RenderSpec,
+    center: Offset,
+    side: Float,
+    ink: Color,
+    outlineWidth: Float,
+    pulse: Float,
+    still: Boolean,
+    dark: Boolean,
+) {
     val glyph = RecorderArt.glyphOf(spec)
     if (glyph == ShapeGlyph.PLACEHOLDER) return
     val tint = ShapePalette.of(spec.tint, dark)
-    val faceInk = if (spec.tint != null) ShapePalette.inkFor(spec.tint, dark) else ArtColors.subjectInk
+    val faceInk = if (spec.tint != null) ShapePalette.inkFor(spec.tint, dark) else ink
     val r = side * 0.30f
-    val outlineWidth = side * 0.012f
+    val expression = RecorderArt.expressionGlyph(spec.expression)
 
     // ① 地面阴影
     drawOval(
-        color = ArtColors.subjectInk.copy(alpha = 0.06f),
-        topLeft = Offset(center.x - r * 1.15f, center.y + r * 1.02f),
+        color = ArtColors.subjectInk.copy(alpha = 0.10f),
+        topLeft = Offset(center.x - r * 1.15f, center.y + r * 0.96f),
         size = Size(r * 2.30f, side * 0.07f),
     )
-    // ②③ 主体 + 贴纸轮廓
-    val silhouette = drawShape(glyph, center, r, tint, ArtColors.subjectInk, outlineWidth)
-    // ④ 左上 35° 高光（裁在主体轮廓内）
+    // ② 背后层：畅快时的彩虹背景
+    if (expression == ExpressionGlyph.LAUGH_OPEN) drawRainbowBack(center, r)
+    // ③ 小短腿 + 小短手（主体盖住根部）
+    drawLimbs(glyph, center, r, tint, ink, outlineWidth)
+    // ④ 主体 + 轮廓
+    val silhouette = drawShape(glyph, center, r, tint, ink, outlineWidth)
     val clip = Path()
     silhouette.forEach { sub -> clip.op(clip, sub, PathOperation.Union) }
-    if (!clip.isEmpty) {
-        clipPath(clip) { drawShading(center, r, side) }
-    }
-    // ⑤ 表情
-    drawExpression(RecorderArt.expressionGlyph(spec.expression), center, side, faceInk, tint, blush = glyph != ShapeGlyph.WATERY)
-    // ⑥ 异常特征点缀
+    if (!clip.isEmpty) clipPath(clip) { drawShading(center, r, side) }
+    // ⑤ 表情（含腮红）
+    drawExpression(expression, center, side, faceInk, tint, blush = glyph != ShapeGlyph.WATERY)
+    // ⑥ 换装：服饰与道具
+    drawOutfit(spec, glyph, expression, center, r, tint, ink, outlineWidth)
+    // ⑦ 异常特征贴纸
     drawMarkers(spec.markerDecorations, center, r, side)
-    // ⑦ 顺畅度道具（静态呈现）
+    // ⑧ 顺畅度动效
     drawEffects(
         effects = spec.effects,
         center = center,
@@ -1106,7 +1221,401 @@ fun DrawScope.drawSharePoop(
         side = side,
         ink = faceInk,
         dot = PoopColors.Light.decorDot,
-        pulse = 0f,
-        still = true,
+        pulse = pulse,
+        still = still,
     )
+}
+
+/** 小短腿与小短手（水样 / 占位不画）。 */
+private fun DrawScope.drawLimbs(glyph: ShapeGlyph, center: Offset, r: Float, tint: Color, ink: Color, ow: Float) {
+    if (glyph == ShapeGlyph.WATERY || glyph == ShapeGlyph.PLACEHOLDER) return
+    val stroke = Stroke(width = ow * 0.85f, join = StrokeJoin.Round, cap = StrokeCap.Round)
+    val bottomY = center.y + bottomFactor(glyph) * r
+    // 脚丫
+    listOf(-1f, 1f).forEach { sideSign ->
+        val fc = Offset(center.x + sideSign * r * 0.42f, bottomY + r * 0.02f)
+        val foot = ovalPath(fc, r * 0.18f, r * 0.12f)
+        fillBall(foot, fc, r * 0.18f, tint.mix(SHADE, 0.20f))
+        drawPath(path = foot, color = ink, style = stroke)
+        drawOval(
+            color = Color.White.copy(alpha = 0.38f),
+            topLeft = Offset(fc.x - r * 0.09f, fc.y - r * 0.075f),
+            size = Size(r * 0.10f, r * 0.05f),
+        )
+    }
+    // 手臂
+    val halfW = halfWidthFactor(glyph)
+    val armY = center.y + ((topFactor(glyph) + bottomFactor(glyph)) * 0.5f + 0.20f) * r
+    listOf(-1f, 1f).forEach { sideSign ->
+        val ac = Offset(center.x + sideSign * r * (halfW + 0.03f), armY)
+        rotate(degrees = sideSign * 26f, pivot = ac) {
+            val arm = ovalPath(ac, r * 0.17f, r * 0.115f)
+            fillBall(arm, ac, r * 0.17f, tint)
+            drawPath(path = arm, color = ink, style = stroke)
+        }
+    }
+}
+
+/** 畅快（大笑）时的背后小彩虹。 */
+private fun DrawScope.drawRainbowBack(center: Offset, r: Float) {
+    val base = Offset(center.x, center.y + r * 0.05f)
+    val colors = listOf(ArtColors.blush, PoopColors.Light.decorDot, PoopColors.Light.primary)
+    colors.forEachIndexed { index, color ->
+        val rad = r * (1.50f - index * 0.19f)
+        drawArc(
+            color = color.copy(alpha = 0.82f),
+            startAngle = 200f,
+            sweepAngle = 140f,
+            useCenter = false,
+            topLeft = Offset(base.x - rad, base.y - rad),
+            size = Size(rad * 2f, rad * 2f),
+            style = Stroke(width = r * 0.10f, cap = StrokeCap.Round),
+        )
+    }
+}
+
+/** 换装层：顺畅度 = 服饰，便后感受 = 表情 + 道具。 */
+private fun DrawScope.drawOutfit(
+    spec: RenderSpec,
+    glyph: ShapeGlyph,
+    expression: ExpressionGlyph,
+    center: Offset,
+    r: Float,
+    tint: Color,
+    ink: Color,
+    ow: Float,
+) {
+    when (spec.action) {
+        Ease.EASY -> drawCrown(center, r, glyph, ink, ow)
+        Ease.SMOOTH -> drawScarf(center, r, glyph, ink, ow)
+        Ease.EFFORTFUL -> drawHeadband(center, r, glyph, ink, ow, hot = false)
+        Ease.VERY_EFFORTFUL -> {
+            drawHeadband(center, r, glyph, ink, ow, hot = true)
+            drawDumbbells(glyph, center, r, ink, ow)
+        }
+        null -> Unit
+    }
+    when (expression) {
+        ExpressionGlyph.SMILE_ARC -> drawThumbsUp(center, r, glyph, tint, ink, ow)
+        ExpressionGlyph.CALM_DOT -> drawSprout(center, r, glyph, ink, ow)
+        ExpressionGlyph.UNEASY_WAVE -> drawTissueRoll(center, r, glyph, ink, ow)
+        ExpressionGlyph.TENSE_BROWS -> {
+            drawCoolingPatch(center, r, glyph, ink, ow)
+            drawHotWaterBag(glyph, center, r, ink, ow)
+        }
+        else -> Unit
+    }
+}
+
+/** 轻松 → 头顶小皇冠。 */
+private fun DrawScope.drawCrown(center: Offset, r: Float, glyph: ShapeGlyph, ink: Color, ow: Float) {
+    val topY = center.y + topFactor(glyph) * r
+    val pivot = Offset(center.x + r * 0.32f, topY - r * 0.02f)
+    rotate(degrees = -14f, pivot = pivot) {
+        val w = r * 0.62f
+        val h = r * 0.40f
+        val l = pivot.x - w / 2f
+        val b = pivot.y
+        val t = pivot.y - h
+        val path = Path().apply {
+            moveTo(l, b)
+            lineTo(l - r * 0.05f, t + h * 0.30f)
+            lineTo(l + w * 0.20f, t + h * 0.56f)
+            lineTo(l + w * 0.30f, t)
+            lineTo(l + w * 0.50f, t + h * 0.46f)
+            lineTo(l + w * 0.70f, t)
+            lineTo(l + w * 0.80f, t + h * 0.56f)
+            lineTo(l + w + r * 0.05f, t + h * 0.30f)
+            lineTo(l + w, b)
+            close()
+        }
+        val gold = PoopColors.Light.decorDot
+        drawPath(
+            path = path,
+            brush = Brush.linearGradient(
+                colorStops = arrayOf(0f to gold.mix(Color.White, 0.55f), 0.5f to gold, 1f to gold.mix(SHADE, 0.22f)),
+                start = Offset(l, t),
+                end = Offset(l + w, b),
+            ),
+        )
+        drawPath(path = path, color = ink, style = Stroke(width = ow * 0.9f, join = StrokeJoin.Round))
+        drawCircle(color = PoopColors.Light.primary, radius = r * 0.065f, center = Offset(pivot.x, t + h * 0.62f))
+        drawCircle(color = Color.White.copy(alpha = 0.7f), radius = r * 0.025f, center = Offset(pivot.x - r * 0.02f, t + h * 0.58f))
+    }
+}
+
+/** 顺畅 → 暖橙小围巾（带一条飘带）。 */
+private fun DrawScope.drawScarf(center: Offset, r: Float, glyph: ShapeGlyph, ink: Color, ow: Float) {
+    if (glyph == ShapeGlyph.WATERY) return
+    val tall = bottomFactor(glyph) >= 0.60f
+    val halfW = halfWidthFactor(glyph) * r * 0.84f
+    val bandH = r * 0.13f
+    val y = center.y + bottomFactor(glyph) * r * 0.80f
+    val orange = PoopColors.Light.primary
+    val orangeDark = orange.mix(SHADE, 0.20f)
+    val stroke = Stroke(width = ow * 0.85f, join = StrokeJoin.Round, cap = StrokeCap.Round)
+    // 飘带（先画，压在围巾圈下面）
+    val tail = Path().apply {
+        moveTo(center.x + halfW * 0.66f, y + bandH * 0.2f)
+        cubicTo(
+            center.x + halfW * 0.96f, y + bandH * 1.30f,
+            center.x + halfW * 1.16f, y + bandH * 0.35f,
+            center.x + halfW * 1.32f, y + bandH * 1.05f,
+        )
+        lineTo(center.x + halfW * 1.22f, y + bandH * 2.05f)
+        cubicTo(
+            center.x + halfW * 1.06f, y + bandH * 1.35f,
+            center.x + halfW * 0.90f, y + bandH * 2.10f,
+            center.x + halfW * 0.68f, y + bandH * 1.15f,
+        )
+        close()
+    }
+    drawPath(path = tail, color = orangeDark)
+    drawPath(path = tail, color = ink, style = stroke)
+    if (!tall) return
+    // 围巾圈（绕在下腹部，不挡表情）
+    val band = Path().apply {
+        moveTo(center.x - halfW, y + bandH * 0.10f)
+        cubicTo(center.x - halfW * 0.4f, y - bandH * 0.55f, center.x + halfW * 0.4f, y - bandH * 0.55f, center.x + halfW, y + bandH * 0.10f)
+        cubicTo(center.x + halfW * 0.6f, y + bandH * 0.95f, center.x - halfW * 0.6f, y + bandH * 0.95f, center.x - halfW, y + bandH * 0.10f)
+        close()
+    }
+    drawPath(
+        path = band,
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(0f to orange.mix(Color.White, 0.32f), 1f to orangeDark),
+            startY = y - bandH * 0.6f,
+            endY = y + bandH * 1.0f,
+        ),
+    )
+    drawPath(path = band, color = ink, style = stroke)
+}
+
+/** 费力 / 很费力 → 运动头带（白底橙条 / 橙底白条）。 */
+private fun DrawScope.drawHeadband(center: Offset, r: Float, glyph: ShapeGlyph, ink: Color, ow: Float, hot: Boolean) {
+    if (topFactor(glyph) > -0.40f) return
+    val y = center.y + topFactor(glyph) * 0.60f * r
+    val halfW = r * 0.74f
+    val h = r * 0.17f
+    val base = if (hot) PoopColors.Light.primary else Color.White
+    val stripe = if (hot) Color.White else PoopColors.Light.primary
+    val band = Path().apply {
+        moveTo(center.x - halfW, y)
+        cubicTo(center.x - halfW * 0.5f, y - h * 0.55f, center.x + halfW * 0.5f, y - h * 0.55f, center.x + halfW, y)
+        lineTo(center.x + halfW, y + h)
+        cubicTo(center.x + halfW * 0.5f, y + h * 0.45f, center.x - halfW * 0.5f, y + h * 0.45f, center.x - halfW, y + h)
+        close()
+    }
+    drawPath(path = band, color = base)
+    drawPath(path = band, color = ink, style = Stroke(width = ow * 0.85f, join = StrokeJoin.Round))
+    val mid = Path().apply {
+        moveTo(center.x - halfW * 0.9f, y + h * 0.52f)
+        cubicTo(center.x - halfW * 0.5f, y + h * 0.05f, center.x + halfW * 0.5f, y + h * 0.05f, center.x + halfW * 0.9f, y + h * 0.52f)
+    }
+    drawPath(path = mid, color = stripe, style = Stroke(width = r * 0.055f, cap = StrokeCap.Round))
+    // 头带小结（右侧两片小尾巴）
+    val knot = Offset(center.x + halfW, y + h * 0.4f)
+    listOf(-18f, 18f).forEach { deg ->
+        rotate(degrees = deg, pivot = knot) {
+            drawRoundRect(
+                color = base,
+                topLeft = Offset(knot.x, knot.y - r * 0.04f),
+                size = Size(r * 0.26f, r * 0.09f),
+                cornerRadius = CornerRadius(r * 0.045f, r * 0.045f),
+            )
+            drawRoundRect(
+                color = ink,
+                topLeft = Offset(knot.x, knot.y - r * 0.04f),
+                size = Size(r * 0.26f, r * 0.09f),
+                cornerRadius = CornerRadius(r * 0.045f, r * 0.045f),
+                style = Stroke(width = ow * 0.7f),
+            )
+        }
+    }
+}
+
+/** 很费力 → 左右手各举一只小哑铃。 */
+private fun DrawScope.drawDumbbells(glyph: ShapeGlyph, center: Offset, r: Float, ink: Color, ow: Float) {
+    if (glyph == ShapeGlyph.WATERY) return
+    val halfW = halfWidthFactor(glyph)
+    val armY = center.y + ((topFactor(glyph) + bottomFactor(glyph)) * 0.5f + 0.20f) * r
+    listOf(-1f, 1f).forEach { sideSign ->
+        val c = Offset(center.x + sideSign * r * (halfW + 0.30f), armY + r * 0.02f)
+        rotate(degrees = sideSign * 26f, pivot = c) {
+            drawRoundRect(
+                color = ArtColors.steel,
+                topLeft = Offset(c.x - r * 0.17f, c.y - r * 0.035f),
+                size = Size(r * 0.34f, r * 0.07f),
+                cornerRadius = CornerRadius(r * 0.035f, r * 0.035f),
+            )
+            listOf(-1f, 1f).forEach { endSign ->
+                val tl = Offset(c.x + endSign * r * 0.13f - r * 0.055f, c.y - r * 0.125f)
+                val sz = Size(r * 0.11f, r * 0.25f)
+                drawRoundRect(color = ArtColors.steel, topLeft = tl, size = sz, cornerRadius = CornerRadius(r * 0.04f, r * 0.04f))
+                drawRoundRect(color = Color.White.copy(alpha = 0.28f), topLeft = Offset(tl.x + r * 0.02f, tl.y + r * 0.03f), size = Size(r * 0.03f, r * 0.15f), cornerRadius = CornerRadius(r * 0.015f, r * 0.015f))
+                drawRoundRect(color = ink, topLeft = tl, size = sz, cornerRadius = CornerRadius(r * 0.04f, r * 0.04f), style = Stroke(width = ow * 0.6f))
+            }
+        }
+    }
+}
+
+/** 满足 → 举起小手竖大拇指。 */
+private fun DrawScope.drawThumbsUp(center: Offset, r: Float, glyph: ShapeGlyph, tint: Color, ink: Color, ow: Float) {
+    if (glyph == ShapeGlyph.WATERY) return
+    val halfW = halfWidthFactor(glyph)
+    val base = Offset(center.x + r * (halfW + 0.02f), center.y + r * 0.18f)
+    val hand = Offset(center.x + r * (halfW + 0.34f), center.y - r * 0.22f)
+    val mid = Offset((base.x + hand.x) / 2f, (base.y + hand.y) / 2f)
+    val stroke = Stroke(width = ow * 0.85f, join = StrokeJoin.Round, cap = StrokeCap.Round)
+    rotate(degrees = -42f, pivot = mid) {
+        val arm = ovalPath(mid, r * 0.27f, r * 0.12f)
+        fillBall(arm, mid, r * 0.27f, tint)
+        drawPath(path = arm, color = ink, style = stroke)
+    }
+    // 竖起的拇指
+    rotate(degrees = 8f, pivot = hand) {
+        val thumbCenter = Offset(hand.x - r * 0.02f, hand.y - r * 0.17f)
+        val thumb = ovalPath(thumbCenter, r * 0.075f, r * 0.12f)
+        fillBall(thumb, thumbCenter, r * 0.12f, tint.mix(Color.White, 0.10f))
+        drawPath(path = thumb, color = ink, style = stroke)
+    }
+    val palm = ovalPath(hand, r * 0.16f, r * 0.15f)
+    fillBall(palm, hand, r * 0.16f, tint)
+    drawPath(path = palm, color = ink, style = stroke)
+}
+
+/** 没什么特别（平静）→ 头顶冒出一片小嫩芽。 */
+private fun DrawScope.drawSprout(center: Offset, r: Float, glyph: ShapeGlyph, ink: Color, ow: Float) {
+    val base = if (glyph == ShapeGlyph.SMOOTH) {
+        Offset(center.x + r * 0.17f, center.y - r * 0.98f)
+    } else {
+        Offset(center.x - r * 0.02f, center.y + topFactor(glyph) * r + r * 0.04f)
+    }
+    val top = Offset(base.x + r * 0.10f, base.y - r * 0.36f)
+    val stem = Path().apply {
+        moveTo(base.x, base.y)
+        cubicTo(base.x - r * 0.05f, base.y - r * 0.14f, top.x - r * 0.04f, top.y + r * 0.08f, top.x, top.y)
+    }
+    drawPath(path = stem, color = ArtColors.leaf.mix(SHADE, 0.25f), style = Stroke(width = r * 0.055f, cap = StrokeCap.Round))
+    val stroke = Stroke(width = ow * 0.65f, join = StrokeJoin.Round)
+    listOf(-1f, 1f).forEach { sideSign ->
+        val leafCenter = Offset(top.x + sideSign * r * 0.15f, top.y - r * 0.02f)
+        rotate(degrees = sideSign * 26f, pivot = top) {
+            val leaf = ovalPath(leafCenter, r * 0.15f, r * 0.085f)
+            fillBall(leaf, leafCenter, r * 0.15f, ArtColors.leaf)
+            drawPath(path = leaf, color = ink, style = stroke)
+        }
+    }
+}
+
+/** 没拉干净 → 怀里抱一卷卫生纸。 */
+private fun DrawScope.drawTissueRoll(center: Offset, r: Float, glyph: ShapeGlyph, ink: Color, ow: Float) {
+    if (glyph == ShapeGlyph.WATERY) return
+    val c = Offset(center.x - r * 0.60f, center.y + r * 0.42f)
+    val rr = r * 0.22f
+    val stroke = Stroke(width = ow * 0.8f, join = StrokeJoin.Round, cap = StrokeCap.Round)
+    // 垂下的纸巾
+    val sheet = Path().apply {
+        moveTo(c.x - rr * 0.55f, c.y + rr * 0.45f)
+        lineTo(c.x + rr * 0.55f, c.y + rr * 0.45f)
+        lineTo(c.x + rr * 0.75f, c.y + rr * 2.35f)
+        lineTo(c.x + rr * 0.20f, c.y + rr * 2.05f)
+        lineTo(c.x - rr * 0.25f, c.y + rr * 2.45f)
+        lineTo(c.x - rr * 0.10f, c.y + rr * 1.3f)
+        close()
+    }
+    drawPath(path = sheet, color = Color.White)
+    drawPath(path = sheet, color = ink, style = stroke)
+    // 纸卷主体（左侧带厚度的短圆柱）
+    drawRoundRect(
+        color = Color.White,
+        topLeft = Offset(c.x - rr, c.y - rr * 0.75f),
+        size = Size(rr * 2f, rr * 1.5f),
+        cornerRadius = CornerRadius(rr * 0.5f, rr * 0.5f),
+    )
+    drawRoundRect(
+        color = ink,
+        topLeft = Offset(c.x - rr, c.y - rr * 0.75f),
+        size = Size(rr * 2f, rr * 1.5f),
+        cornerRadius = CornerRadius(rr * 0.5f, rr * 0.5f),
+        style = stroke,
+    )
+    // 卷芯
+    drawCircle(color = PoopColors.Light.decorRing, radius = rr * 0.34f, center = c)
+    drawCircle(color = ink, radius = rr * 0.34f, center = c, style = Stroke(width = ow * 0.6f))
+    drawCircle(color = ink.copy(alpha = 0.35f), radius = rr * 0.14f, center = c)
+}
+
+/** 腹部不适 → 额头退热贴 + 怀里抱暖水袋。 */
+private fun DrawScope.drawCoolingPatch(center: Offset, r: Float, glyph: ShapeGlyph, ink: Color, ow: Float) {
+    val y = center.y + (topFactor(glyph) * 0.55f).coerceIn(-0.60f, -0.34f) * r
+    val c = Offset(center.x + r * 0.06f, y)
+    rotate(degrees = 8f, pivot = c) {
+        val w = r * 0.46f
+        val h = r * 0.23f
+        val tl = Offset(c.x - w / 2f, c.y - h / 2f)
+        val radius = CornerRadius(h * 0.38f, h * 0.38f)
+        drawRoundRect(color = ArtColors.ice, topLeft = tl, size = Size(w, h), cornerRadius = radius)
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.55f),
+            topLeft = tl,
+            size = Size(w, h * 0.42f),
+            cornerRadius = radius,
+        )
+        drawRoundRect(color = ink, topLeft = tl, size = Size(w, h), cornerRadius = radius, style = Stroke(width = ow * 0.75f))
+        repeat(3) { index ->
+            drawCircle(
+                color = Color.White.copy(alpha = 0.9f),
+                radius = r * 0.028f,
+                center = Offset(tl.x + w * (0.26f + index * 0.24f), c.y + h * 0.12f),
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawHotWaterBag(glyph: ShapeGlyph, center: Offset, r: Float, ink: Color, ow: Float) {
+    val c = Offset(center.x + r * 0.02f, center.y + (bottomFactor(glyph) * 0.84f).coerceAtLeast(0.54f) * r)
+    val w = r * 0.42f
+    val h = r * 0.33f
+    val stroke = Stroke(width = ow * 0.8f, join = StrokeJoin.Round)
+    // 袋口
+    drawRoundRect(
+        color = ArtColors.blush.mix(SHADE, 0.15f),
+        topLeft = Offset(c.x - w * 0.18f, c.y - h * 0.72f),
+        size = Size(w * 0.36f, h * 0.36f),
+        cornerRadius = CornerRadius(r * 0.05f, r * 0.05f),
+    )
+    drawRoundRect(
+        color = ink,
+        topLeft = Offset(c.x - w * 0.18f, c.y - h * 0.72f),
+        size = Size(w * 0.36f, h * 0.36f),
+        cornerRadius = CornerRadius(r * 0.05f, r * 0.05f),
+        style = stroke,
+    )
+    // 袋身
+    val tl = Offset(c.x - w / 2f, c.y - h * 0.5f)
+    val radius = CornerRadius(h * 0.45f, h * 0.45f)
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colorStops = arrayOf(0f to ArtColors.blush.mix(Color.White, 0.40f), 1f to ArtColors.blush.mix(SHADE, 0.22f)),
+            start = tl,
+            end = Offset(tl.x + w, tl.y + h),
+        ),
+        topLeft = tl,
+        size = Size(w, h),
+        cornerRadius = radius,
+    )
+    drawRoundRect(color = ink, topLeft = tl, size = Size(w, h), cornerRadius = radius, style = stroke)
+    // 袋身小爱心
+    val hx = c.x
+    val hy = c.y + h * 0.05f
+    drawCircle(color = Color.White.copy(alpha = 0.88f), radius = r * 0.055f, center = Offset(hx - r * 0.045f, hy - r * 0.02f))
+    drawCircle(color = Color.White.copy(alpha = 0.88f), radius = r * 0.055f, center = Offset(hx + r * 0.045f, hy - r * 0.02f))
+    val heartTip = Path().apply {
+        moveTo(hx - r * 0.095f, hy + r * 0.02f)
+        lineTo(hx, hy + r * 0.12f)
+        lineTo(hx + r * 0.095f, hy + r * 0.02f)
+        close()
+    }
+    drawPath(path = heartTip, color = Color.White.copy(alpha = 0.88f))
 }

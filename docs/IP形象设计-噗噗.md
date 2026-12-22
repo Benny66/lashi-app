@@ -110,9 +110,30 @@
 
 | 场景 | 现行实现 | 说明 |
 |---|---|---|
-| 记录器主体 | `PoopCanvas.kt`：`drawShape` + `drawShading` + `drawExpression` | 7 种形态 × 8 色调 × 9 表情，与设定一致 |
+| 记录器主体 | `PoopCanvas.kt`：`drawCharacter`（`drawShape` → `drawShading` → `drawExpression` → `drawOutfit` → `drawMarkers` → `drawEffects`） | 7 种形态 × 8 色调 × 9 表情 + 换装层，与设定一致 |
 | 记录卡片缩略图 | `ShapeThumb` | 只画形状与 tint，36dp 可读 |
-| 分享竖图 | `ShareCardRenderer` + `drawSharePoop` | 复用同一套画法 |
+| 分享竖图 | `ShareCardRenderer` + `drawSharePoop`（复用 `drawCharacter`） | 与记录页同一套形象，含服饰与道具 |
+
+### 8.1 记录页「换装」对照表
+
+点一下任意选项，噗噗就换一身行头（画法全部走 `ui/design` 的设计 token，不写死颜色）：
+
+| 按下的选项 | 噗噗的变化 | 画法 |
+|---|---|---|
+| **形状** | 换身形：5 球 / 顶凸 / 裂纹 / 三层+卷尖 / 双软团 / 糊状碎屑 / 水洼（水样不画手脚与红围巾） | `drawShape` |
+| **颜色** | 换配色：主体、手脚、阴影统一换色温、换墨线 | `ShapePalette.of` / `inkFor` |
+| **顺畅度 · 轻松** | 头戴**小皇冠**，周围飘小星星 | `drawCrown` |
+| **顺畅度 · 顺畅** | 围上**暖橙小围巾**（带飘带） | `drawScarf` |
+| **顺畅度 · 费力** | 系上**白底橙条运动头带**，冒汗 | `drawHeadband(hot=false)` |
+| **顺畅度 · 很费力** | 换成**橙底白条头带**，双手举**小哑铃** | `drawHeadband(hot=true)` + `drawDumbbells` |
+| **感受 · 畅快轻松** | **背后小彩虹**，眯眼大笑 | `drawRainbowBack` |
+| **感受 · 满足正常** | 举手**竖大拇指** | `drawThumbsUp` |
+| **感受 · 没什么特别** | 头顶冒**小嫩芽**（长在卷尖上） | `drawSprout` |
+| **感受 · 没拉干净** | 怀里抱**一卷卫生纸** | `drawTissueRoll` |
+| **感受 · 腹部不适** | 额头**退热贴** + 怀里**暖水袋** | `drawCoolingPatch` + `drawHotWaterBag` |
+| **异常标记** | 主体四周的小贴纸徽章：黏液泡泡 / 红色小血滴 / 谷粒 / 油亮水滴 | `drawMarkers` |
+
+手脚（豆豆小短腿 + 小短手）常驻在主体上，水样不画；服饰在下、道具在上，贴纸最外层，保证不同组合叠加时主次清晰。
 | 桌面图标 | `ic_launcher_foreground.xml` 等 4 个矢量 | 三层主体 + 奶油底 |
 | 待延展 | 表情包、启动页、空状态、周边贴纸 | 可直接取本目录设定图制作 |
 
@@ -128,3 +149,7 @@
 | `03-噗噗表情页.png` | 9 表情 3×3 总览 |
 | `04-噗噗日常动作.png` | 6 个日常动作延展 |
 | `05-噗噗主海报.png` | 品牌主视觉海报（竖版 3:4） |
+| `06-记录器换装-形状变身.png` | 7 种形状的 App 内真实渲染（含手脚） |
+| `07-记录器换装-顺畅度服饰.png` | 轻松 / 顺畅 / 费力 / 很费力 四套服饰 |
+| `08-记录器换装-感受道具.png` | 5 种便后感受的表情 + 道具 |
+| `09-记录器换装-颜色与贴纸.png` | 颜色变体 + 异常贴纸的组合示例 |

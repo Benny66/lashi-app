@@ -343,6 +343,11 @@ object ArtColors {
 
     /** 主体腮红（柔和珊瑚粉，半透明叠加在面部两侧）。 */
     val blush: Color = Color(0xFFF58A80)
+
+    /** IP 换装道具色：嫩芽绿 / 降温冰冰蓝 / 哑铃钢灰。 */
+    val leaf: Color = Color(0xFF7CA65A)
+    val ice: Color = Color(0xFFBFE3F5)
+    val steel: Color = Color(0xFF6E675F)
 }
 
 /** 由色板派生 Material 配色（弹层、开关、输入框仍读 `MaterialTheme`）。 */
