@@ -32,7 +32,7 @@
 ## 截图
 
 <p align="center">
-  <img src="docs/screenshots/recorder-shape-free.png" width="200" alt="记录页 · 顺畅度">
+  <img src="docs/screenshots/recorder-shape-free.png" width="200" alt="记录页 · 形状">
   <img src="docs/screenshots/recorder-feeling.png" width="200" alt="记录页 · 便后感受">
   <img src="docs/screenshots/timeline.png" width="200" alt="时间线">
 </p>
@@ -41,6 +41,10 @@
   <img src="docs/screenshots/calendar.png" width="200" alt="日历回看">
   <img src="docs/桌面图标真机.png" width="200" alt="真机桌面图标">
 </p>
+<p align="center">
+  <img src="docs/screenshots/pupu-life-demo.gif" width="240" alt="噗噗待机与点选演出">
+</p>
+<p align="center"><sub>噗噗待机与点选演出（真机录屏）</sub></p>
 
 ## 隐私与安全
 
