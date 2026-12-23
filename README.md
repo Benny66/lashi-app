@@ -86,7 +86,7 @@ lashi-app/
 │   ├── smoke.sh                     # 一条命令：构建 + 单测 + 静态断言
 │   ├── smoke_static.py              # 87 项静态断言（Manifest、图标、贴图清单、合规、动效等）
 │   └── package.sh                   # 自动升版本 → 单测 → release 签名包 → 验签
-├── docs/                            # PRD、icon 预览、宣传素材、打包记录、截图、IP 设计（docs/ip/）
+├── docs/                            # PRD、界面截图、打包记录、人工确认清单
 ├── tools/ip_art/                    # 噗噗 IP 贴图生产管线（build_assets.py 80 分层 / build_ui_assets.py 10 张 UI 场景 / build_icon_assets.py 11 张语义图标 / extract_faces.py / anchors.json / raw / raw_ui / raw_icon / preview）
 ├── openspec/                        # 规格驱动交付流水线产物（proposal / specs / design / tasks）
 ├── gradle/                          # 版本目录（libs.versions.toml）与 Wrapper
@@ -135,8 +135,6 @@ bash scripts/package.sh major    # 2.0.0
 | [宣传视频/](docs/宣传视频/) | 小红书「我的身体大小事」宣传视频、3:4 封面与发布文案 |
 | [打包记录.md](docs/打包记录.md) | 版本台账、签名与打包说明 |
 | [人工确认清单-便便日记.md](docs/人工确认清单-便便日记.md) | 真机走查与人工确认项 |
-| [IP形象设计-噗噗.md](docs/IP形象设计-噗噗.md) / [docs/ip/](docs/ip/) | 噗噗 IP 设定、9 表情、7 形状、服饰/道具/配色设计稿与 App 贴图落地对照（第 10 节：10 张 UI 场景贴图、页面渗透点位、分享预览/保存流程） |
-| [IP形象落地-技术方案探索.md](docs/IP形象落地-技术方案探索.md) | 记录页噗噗贴图化方案对比、已拍板口径与落地结果 |
 | [tools/ip_art/](tools/ip_art/) | 80 张分层贴图 + 10 张 UI 场景贴图 + 11 张语义小图标的生成管线、锚点表 `anchors.json` 与离线合成预览 `preview/` |
 | [openspec/](openspec/) | 规格驱动交付产物（变更提案、能力规格、设计决策、任务清单） |
 

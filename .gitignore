@@ -19,3 +19,10 @@ dist/
 # 本地协作/工具目录
 .workbuddy/
 .codebuddy/
+
+# 知识产权素材：仅本地保留，不上传公开仓库
+docs/ip/
+docs/wechat-stickers/
+docs/主体3D预览.png
+docs/IP形象设计-*.md
+docs/IP形象落地-*.md
