@@ -20,8 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -86,6 +88,7 @@ fun BubbleTrack(
     modifier: Modifier = Modifier,
 ) {
     val params = remember(tier) { Motion.params(tier) }
+    val haptic = LocalHapticFeedback.current
     val shake = remember { Animatable(0f) }
     var flashBlocked by remember { mutableStateOf(false) }
 
@@ -171,7 +174,10 @@ fun BubbleTrack(
                             option.selected -> ChipState.Selected
                             else -> ChipState.Rest
                         },
-                        onClick = { onPick(option) },
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onPick(option)
+                        },
                         fieldName = fieldName,
                         tier = tier,
                         maxLines = maxLines,

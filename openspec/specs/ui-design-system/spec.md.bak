@@ -49,7 +49,7 @@ TBD - created by archiving change redesign-poop-journal-ui. Update Purpose after
 
 ### Requirement: 记录器艺术规范与视觉映射
 
-记录器 SHALL 在附录 B.3 固定尺寸（主体直径 132dp、舞台高 280dp、气泡文字 12sp / 内边距 6×10dp / 圆角 999dp、热区 ≥48dp、快捷条 32dp、保存键 52dp）与 B.6 动效参数表（`domain/Motion.kt` 不新增、不修改任何参数）不变的前提下，按 `RenderSpec` 呈现 7 形状 × 8 色调 × 4 顺畅度 × 5 表情。8 个色调 MUST 在浅色与深色各有一组 tint；主体面部墨色 MUST 由色调亮度在两个候选墨色中取对比度更高者，且该对比度必须 ≥ 3:1。舞台装饰、占位引导态、表情与顺畅度道具 MUST 全部为代码绘制。
+记录器 SHALL 在附录 B.3 固定尺寸（主体直径 132dp、舞台高 280dp、气泡文字 12sp / 内边距 6×10dp / 圆角 999dp、热区 ≥48dp、快捷条 32dp、保存键 52dp）与 B.6 动效参数表（`domain/Motion.kt` 不新增、不修改任何参数）不变的前提下，按 `RenderSpec` 呈现 7 形状 × 8 色调 × 4 顺畅度 × 5 表情。8 个色调 MUST 在浅色与深色各有一组 tint，且「8 tint × 2 主题取对比更高墨色 ≥ 3:1」的单测断言 MUST 保留。角色主体、表情、顺畅度服饰与便后感受道具 MUST 由 `res/drawable-nodpi/pupu_*.webp` 的分层贴图绘制（平铺于 `drawable-nodpi/`）（规范见 `pupu-ip-artwork` 规格「噗噗分层贴图资源清单与命名」「记录器按 RenderSpec 用贴图叠层绘制噗噗」）；舞台装饰、占位引导态、顺畅度动效与异常标记可按现状保留代码绘制。记录器 MUST NOT 再用 Canvas 手绘几何路径近似角色主体与五官。
 
 #### Scenario: 未选形状时展示引导态占位
 
@@ -60,6 +60,11 @@ TBD - created by archiving change redesign-poop-journal-ui. Update Purpose after
 
 - **WHEN** 对 8 个 `ColorTone` 在浅色与深色两套下的 tint 分别计算两个候选墨色的对比度并取最大值
 - **THEN** 16 个组合的最大对比度均 ≥ 3:1；主体外轮廓描边与舞台背景的对比度 ≥ 3:1
+
+#### Scenario: 已选形状与颜色时主体为设计稿同款贴图
+
+- **WHEN** 在记录器内选择「光滑」与「棕色」
+- **THEN** 舞台中心主体显示 768×768 的 `pupu_body_smooth_brown.webp` 贴图与对应表情层贴图，而非 Canvas 手绘椭圆与线条
 
 ### Requirement: 无障碍与动效降级
 

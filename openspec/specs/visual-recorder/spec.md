@@ -96,3 +96,41 @@ TBD - created by archiving change build-poop-journal-android. Update Purpose aft
 
 - **WHEN** 分别以可视化模式与简洁列表模式完成同一组选择（形状 4、颜色 `BROWN`、顺畅度 2、感受 `RELIEVED`）并保存
 - **THEN** 两条记录的 `shape`、`color`、`ease`、`feeling` 及校验结果完全一致，且列表模式未渲染中心主体
+
+### Requirement: 记录器噗噗眨眼动效
+
+可视化记录页中心主体「噗噗」在默认动效档（`MotionTier.FULL`）且表情的眼睛可闭（非 `LAUGH`、非 `EYES_SHUT`）时，MUST 周期性眨眼：单次闭合约 160ms、周期约 3.6s，每第 3 个周期追加一次短连眨（double blink）；眨眼动效 MUST 只作用于双眼区域，在闭眼帧用主体贴图同色皮肤补丁覆盖原眼位并绘制 `faceInk` 色圆头描边闭眼弧线（未选颜色 `tint == null` 的 0.45 淡态 MUST 按 `bg` 以 `1 - bodyAlpha` 叠加还原淡态外观），MUST NOT 改变嘴型、腮红、表情贴图其余部分、服饰、道具、布局或任何记录字段。表情为 `LAUGH` 或 `EYES_SHUT` 时 MUST NOT 叠加眨眼遮罩；占位态（未选形状）MUST NOT 眨眼；`RecorderArt.isStaticArt(tier)` 为真（`REDUCED` / `DEGRADED`）时 MUST 保持静态睁眼稳定态；分享竖图（`drawSharePoop`，`still = true`）与时间线/记录卡缩略图 MUST NOT 受眨眼影响。眨眼 MUST NOT 新增 drawable 资源、埋点事件、文案或无障碍语义。
+
+#### Scenario: 默认档记录页按节拍眨眼且不改其他内容
+
+- **WHEN** 进入可视化记录页并选中形状，`tier = MotionTier.FULL`，当前表情为 `SMILE` / `GRIN` / `CALM` / `SOFT_SMILE` / `TENSE` / `UNEASY` / `FROWN` 之一
+- **THEN** 进入页面后约每 3.6s 双眼闭合约 160ms 再睁开，每第 3 个周期连眨一次；闭眼帧仅双眼变为弧线，嘴型、腮红、服饰、道具、所属字段与页面布局不变
+
+#### Scenario: 原本闭眼的表情与占位态不叠加眨眼
+
+- **WHEN** 当前表情为 `LAUGH`（笑到闭眼）或 `EYES_SHUT`（很费力紧闭眼），或未选形状处于占位态
+- **THEN** 不出现皮肤补丁与闭眼弧线；`LAUGH` / `EYES_SHUT` 保持原贴图表情不变
+
+#### Scenario: 动效降级与静态渲染不眨眼
+
+- **WHEN** `tier` 为 `REDUCED` 或 `DEGRADED`，或进行分享竖图离屏绘制 / 记录卡缩略图绘制，或从后台恢复
+- **THEN** 不眨眼且处于睁眼稳定相位（不卡在半闭帧）；分享图与缩略图输出与改动前一致
+
+### Requirement: 记录器噗噗待机与换装演出动效
+
+可视化记录页中心主体「噗噗」在默认动效档（`MotionTier.FULL`）且已选形状（非占位）时，MUST 持续播放待机生命感：约 2.8s 呼吸（纵向缩放 ±1.5% 并轻微起伏）、约 5.2s 轻度摇摆（±1.1°），并自进入页面约 1.8s 起每约 7s 触发一次 0.9s 待机小动作，按 歪头（TILT）→ 探头（PEEK）→ 伸懒腰（STRETCH）→ 扭一扭（WIGGLE）循环；待机动效 MUST NOT 改变任何记录字段、布局或无障碍语义。用户点选气泡使主体规格变化时，MUST 按新旧规格差异播放一次 360–420ms 的换装演出：形状变化 → 180° 旋入 + 弹性压扁回弹；颜色变化 → 新色调扩散圆环 + 轻弹；顺畅度变化 → 自上方约 34dp 掉落入位并回弹；仅便后感受变化 → 道具弹出放大 + 轻跳；演出优先级为 形状 > 颜色 > 顺畅度 > 感受，同一时刻仅播放一种，演出期间暂停待机小动作但保留眨眼。首次进入页面（无前值）MUST NOT 触发演出。点选气泡 MUST 伴随一次轻触感反馈（`HapticFeedbackType.TextHandleMove`）。`RecorderArt.isStaticArt(tier)` 为真（`REDUCED` / `DEGRADED`）时 MUST 关闭待机与演出；占位态、分享竖图（`drawSharePoop`）、时间线/记录卡缩略图与简洁列表页 MUST NOT 受影响。本动效 MUST NOT 新增贴图资源、埋点事件、文案或权限。
+
+#### Scenario: 待机时呼吸、摇摆并按顺序做小动作
+
+- **WHEN** 进入可视化记录页并选中形状，`tier = MotionTier.FULL`，用户静置不操作
+- **THEN** 噗噗持续轻微呼吸与摇摆，约 1.8s 后做第一次歪头，此后每约 7s 依次播放 探头 / 伸懒腰 / 扭一扭 并循环；眨眼照常；已选字段与页面布局不变
+
+#### Scenario: 点选气泡触发对应的换装演出
+
+- **WHEN** 用户依次点选 形状、颜色、顺畅度、便后感受 气泡（每次值确有变化）
+- **THEN** 分别播放 180° 旋入压扁回弹 / 新色扩散圆环轻弹 / 从上方掉落回弹 / 道具弹出轻跳，各组演出时长 360–420ms 且点选瞬间有轻触感反馈；若一次操作同时改变多项（如顺畅度同时改动作与表情）只按优先级播放最高一种
+
+#### Scenario: 静态档、占位态与首次进入不播演出
+
+- **WHEN** `tier` 为 `REDUCED` 或 `DEGRADED`，或未选形状处于占位态，或首次进入记录页，或绘制分享竖图 / 缩略图
+- **THEN** 不播放待机小动作与换装演出、不显示色环，主体保持静态（淡入行为沿用既有规格）；首次进入即使随后点选第一个形状也只播放该次形状演出

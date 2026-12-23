@@ -523,6 +523,59 @@ check(
     "埋点事件白名单必须保持 8 个（保存图片不上报、不新增事件），实际 %d" % len(analytics_entries),
 )
 
+# ---------------------------------------------------------------- 记录器眨眼（pupu-blink）
+blink_path = os.path.join(DESIGN_DIR, "PupuBlink.kt")
+blink_src = read(blink_path)
+poop_canvas = read(os.path.join(UI_DIR, "PoopCanvas.kt"))
+check(
+    "fun blinkAmount" in blink_src and "PERIOD_MS" in blink_src and "DOUBLE_EVERY" in blink_src
+    and "Expression.LAUGH" in blink_src and "Expression.EYES_SHUT" in blink_src,
+    "ui/design/PupuBlink.kt 必须实现眨眼节拍（单眨 + 连眨）并排除 LAUGH / EYES_SHUT",
+)
+check(
+    "PupuBlink.blinkAmount" in poop_canvas and "withFrameNanos" in poop_canvas
+    and "private fun DrawScope.drawBlinkLids" in poop_canvas and "PupuBlink.eyesFor" in poop_canvas
+    and "if (!still && blink >= PupuBlink.CLOSED_THRESHOLD)" in poop_canvas
+    and "blink = 0f" in poop_canvas,
+    "PoopCanvas.kt 必须用帧时钟驱动眨眼、闭眼只画眼位补丁，并在静态档保持 blink = 0",
+)
+share_poop_block = poop_canvas.split("fun DrawScope.drawSharePoop", 1)[-1].split("internal fun DrawScope.drawCharacter", 1)[0]
+check(
+    "blink = 0f" in share_poop_block,
+    "drawSharePoop 必须传 blink = 0f（分享竖图保持静态）",
+)
+pupu_drawables = [n for n in os.listdir(os.path.join(MAIN, "res", "drawable-nodpi")) if n.startswith("pupu_") and n.endswith(".webp")]
+check(
+    len(pupu_drawables) == 101,
+    "pupu-blink 不新增贴图资源：drawable-nodpi 下 pupu_*.webp 仍应为 101 张，实际 %d" % len(pupu_drawables),
+)
+
+# ---------------------------------------------------------------- 噗噗待机与换装演出（pupu-life）
+life_src = read(os.path.join(DESIGN_DIR, "PupuLife.kt"))
+check(
+    "enum class IdleAction" in life_src and "enum class SelectCue" in life_src
+    and "fun idlePose" in life_src and "fun cuePose" in life_src and "fun cueOf" in life_src
+    and "fun poseAt" in life_src and "OUTFIT_DROP_DP" in life_src,
+    "ui/design/PupuLife.kt 必须实现待机动作、换装演出判定与四种演出包络",
+)
+check(
+    "PupuLife.cueOf" in poop_canvas and "PupuLife.poseAt" in poop_canvas
+    and "rememberUpdatedState" in poop_canvas and "pose = PupuPose()" in poop_canvas
+    and "rotationDeg + pose.spinDeg + pose.tiltDeg" in poop_canvas
+    and "pose.scaleX" in poop_canvas and "SelectCue.COLOR" in poop_canvas,
+    "PoopCanvas.kt 必须用单帧时钟驱动待机/换装演出姿态，静态档归零，并绘制颜色扩散圆环",
+)
+bubble_src = read(os.path.join(UI_DIR, "BubbleTrack.kt"))
+check(
+    "LocalHapticFeedback" in bubble_src and "HapticFeedbackType.TextHandleMove" in bubble_src
+    and "onPick(option)" in bubble_src,
+    "BubbleTrack.kt 点选气泡必须先触发轻触感反馈（TextHandleMove）再 onPick",
+)
+check(
+    "blink = 0f" in share_poop_block and "pose = PupuPose()" in share_poop_block,
+    "drawSharePoop 必须保持静态（blink = 0f、pose = PupuPose()）",
+)
+
 # ---------------------------------------------------------------- 交付
 if failures:
     print("静态断言失败 %d 项（共 %d 项）：" % (len(failures), checks))
