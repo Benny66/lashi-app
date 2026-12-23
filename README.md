@@ -7,8 +7,8 @@
 ![platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
 ![kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)
 ![compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202024.10.01-4285F4)
-![version](https://img.shields.io/badge/version-v1.0.2%20(3)-F2681F)
-![tests](https://img.shields.io/badge/unit%20tests-349%20passed-2E7D32)
+![version](https://img.shields.io/badge/version-v1.0.3%20(4)-F2681F)
+![tests](https://img.shields.io/badge/unit%20tests-385%20passed-2E7D32)
 ![local only](https://img.shields.io/badge/data-local%20only-A9683F)
 
 ---
@@ -18,6 +18,7 @@
 | 模块 | 说明 |
 |---|---|
 | 可视化记录器 | 形状 7 档 / 颜色 8 档 / 顺畅度 4 档 / 便后感受 5 档，点选气泡后中心主体即时形变、变色、换表情；支持旋转手势与分组指示 |
+| 噗噗生命感 | 待机时会呼吸、轻摆并定时眨眼，每约 7 秒做一个歪头 / 探头 / 伸懒腰 / 扭一扭的小动作；点选时分别触发形状旋入压扁回弹、颜色扩散圆环、服饰掉落回弹、道具弹出四种演出，并带轻触感反馈 |
 | 顺手补填 | 姿势、场景沿用上次（默认继承）；时长、异常特征、备注（≤200 字）随时可补，不想选就不选 |
 | 简洁列表模式 | 图形化记录器的可访问性降级形态，字段与校验完全一致，一键切换 |
 | 时间线 | 按天分组、补备注、编辑、删除；回收站保留 7 天，可恢复或彻底删除 |
@@ -26,7 +27,7 @@
 | 分享竖图 | 本地生成一张竖版记录分享图，默认隐藏备注与自定义场景名，时间只显示上午 / 下午 |
 | 数据导出 | 导出 JSON / CSV 到系统文件选择器（SAF），全程不需要存储权限 |
 | 桌面入口 | 自适应图标（Android 13 支持单色主题图标）；长按图标或独立快捷方式直达「记一笔」 |
-| 外观与可访问性 | 浅色 / 深色主题、TalkBack 语义、字体放大、色弱友好（选项均带文字）、「很费力」档轻震动反馈 |
+| 外观与可访问性 | 浅色 / 深色主题、TalkBack 语义、字体放大、色弱友好（选项均带文字）、「很费力」档轻震动反馈；减少动效档自动关闭噗噗动效 |
 
 ## 截图
 
@@ -59,7 +60,7 @@
 | 数据库 | AndroidX SQLite + SQLCipher for Android 4.6.1 |
 | 构建 | Android Gradle Plugin 8.7.3，Gradle Wrapper |
 | SDK | compileSdk / targetSdk 35，minSdk 26（Android 8.0） |
-| 测试 | JUnit 4（365 条单测，35 个测试类）+ Python 静态断言（79 项） |
+| 测试 | JUnit 4（385 条单测，37 个测试类）+ Python 静态断言（87 项） |
 
 ## 架构与目录
 
@@ -74,12 +75,12 @@ lashi-app/
 │   └── ui/                          # Compose 界面：记录器、时间线、日历、统计、我的、回收站…
 │       ├── art/                     # 噗噗 IP 贴图加载/叠层绘制（PupuSprites）、UI 场景贴图（PupuUi）、分享预览图（SharePreview）——唯一允许调用位图 API 的地方
 │       ├── SharePreviewDialog.kt    # 分享预览页（预览图 + 保存图片 + 去分享）
-│       ├── design/                  # 色板、字阶、圆角、描边、图标、PupuArtMap（贴图键/锚点/PupuUiPose）、PoopCanvas
+│       ├── design/                  # 色板、字阶、圆角、描边、图标、PupuArtMap（贴图键/锚点/PupuUiPose）、PupuBlink / PupuLife（眨眼与待机/演出动效）、PoopCanvas
 ├── app/src/main/res/                # 字符串、主题、快捷方式、备份规则、自适应图标矢量、噗噗贴图 drawable-nodpi/pupu_*.webp（101 张 = 80 分层 + 10 UI 场景 + 11 语义图标）
-├── app/src/test/java/com/poopjournal/   # 35 个测试文件，365 条单测
+├── app/src/test/java/com/poopjournal/   # 37 个测试类，385 条单测
 ├── scripts/
 │   ├── smoke.sh                     # 一条命令：构建 + 单测 + 静态断言
-│   ├── smoke_static.py              # 79 项静态断言（Manifest、图标、贴图清单、合规等）
+│   ├── smoke_static.py              # 87 项静态断言（Manifest、图标、贴图清单、合规、动效等）
 │   └── package.sh                   # 自动升版本 → 单测 → release 签名包 → 验签
 ├── docs/                            # PRD、icon 预览、宣传素材、打包记录、截图、IP 设计（docs/ip/）
 ├── tools/ip_art/                    # 噗噗 IP 贴图生产管线（build_assets.py 80 分层 / build_ui_assets.py 10 张 UI 场景 / build_icon_assets.py 11 张语义图标 / extract_faces.py / anchors.json / raw / raw_ui / raw_icon / preview）
@@ -145,6 +146,7 @@ bash scripts/package.sh major    # 2.0.0
 
 | 版本 | versionCode | 日期 | 说明 |
 |---|---|---|---|
+| v1.0.3 | 4 | 2026-12-23 | 记录页噗噗活起来：眨眼、待机呼吸摇摆与小动作、点选换装演出、点选轻触感；分享图 UI 优化 |
 | v1.0.2 | 3 | 2026-12-22 | 首个正式签名安装包：可视化记录器、时间线、日历、统计、分享竖图、导出、桌面图标 |
 | v1.0.0 | 1 | 2026-12-22 | 初始版本（开发阶段） |
 
